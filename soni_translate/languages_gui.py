@@ -1,4 +1,4 @@
-# flake8: noqa
+﻿# flake8: noqa
 
 news = """ ## 📖 News
 
@@ -8,7 +8,6 @@ news = """ ## 📖 News
 
         🔥 2024/02/22: Added freevc for voice imitation, fixed voiceless track, divide segments. New languages support. New translations of the GUI. With subtitle file, no align and the media file is not needed to process the SRT file. Burn subtitles to video. Queue can accept multiple tasks simultaneously. Sound alert notification. Continue process from last checkpoint. Acceleration rate regulation
 
-        🔥 2024/01/16: Expanded language support, the introduction of whisper large v3, configurable GUI options, integration of BARK, Facebook-mms, Coqui XTTS, and Piper-TTS. Additional features included audio separation utilities, XTTS WAV creation,  use an SRT file as a base for translation, document translation, manual speaker editing, and flexible output options (video, audio, subtitles).
 
         🔥 2023/10/29: Edit the translated subtitle, download it, adjust volume and speed options.
 
@@ -48,10 +47,8 @@ language_data = {
         # 🧩 **SoniTranslate supports different TTS (Text-to-Speech) engines, which are:**
         - EDGE-TTS → format `en-AU-WilliamNeural-Male` → Fast and accurate.
         - FACEBOOK MMS → format `en-facebook-mms VITS` → The voice is more natural; at the moment, it only uses CPU.
-        - PIPER TTS → format `en_US-lessac-high VITS-onnx` → Same as the previous one, but it is optimized for both CPU and GPU.
         - BARK → format `en_speaker_0-Male BARK` → Good quality but slow, and it is prone to hallucinations.
         - OpenAI TTS → format `>alloy OpenAI-TTS` → Multilingual but it needs an OpenAI API key.
-        - Coqui XTTS → format `_XTTS_/AUTOMATIC.wav` → Only available for Chinese (Simplified), English, French, German, Italian, Portuguese, Polish, Turkish, Russian, Dutch, Czech, Arabic, Spanish, Hungarian, Korean and Japanese.
 
         ---
 
@@ -89,6 +86,8 @@ language_data = {
         "num_speakers": "Select how many people are speaking in the video.",
         "min_sk": "Min speakers",
         "max_sk": "Max speakers",
+        "tts_engine_label": "TTS Engine",
+        "tts_engine_info": "Filter voices by TTS engine. 'All' shows all available voices.",
         "tts_select": "Select the voice you want for each speaker.",
         "sk1": "TTS Speaker 1",
         "sk2": "TTS Speaker 2",
@@ -119,15 +118,6 @@ language_data = {
         "vc_dereverb_info": "Dereverb: Applies vocal dereverb to the audio samples.",
         "vc_remove_label": "Remove previous samples",
         "vc_remove_info": "Remove previous samples: Remove the previous samples generated, so new ones need to be created.",
-        "xtts_title": "Create a TTS based on an audio",
-        "xtts_subtitle": "Upload an audio file of maximum 10 seconds with a voice. Using XTTS, a new TTS will be created with a voice similar to the provided audio file.",
-        "xtts_file_label": "Upload a short audio with the voice",
-        "xtts_name_label": "Name for the TTS",
-        "xtts_name_info": "Use a simple name",
-        "xtts_dereverb_label": "Dereverb audio",
-        "xtts_dereverb_info": "Dereverb audio: Applies vocal dereverb to the audio",
-        "xtts_button": "Process the audio and include it in the TTS selector",
-        "xtts_footer": "Generate voice xtts automatically: You can use `_XTTS_/AUTOMATIC.wav` in the TTS selector to automatically generate segments for each speaker when generating the translation.",
         "extra_setting": "Advanced Settings",
         "acc_max_label": "Max Audio acceleration",
         "acc_max_info": "Maximum acceleration for translated audio segments to avoid overlapping. A value of 1.0 represents no acceleration",
@@ -238,10 +228,8 @@ language_data = {
         # 🧩 **SoniTranslate admite diferentes motores de TTS (Texto a Voz), los cuales son:**
         - EDGE-TTS → formato `en-AU-WilliamNeural-Male` → Rapidos y precisos.
         - FACEBOOK MMS → formato `en-facebook-mms VITS` → Voz más natural, por el momento solo usa CPU.
-        - PIPER TTS → formato `en_US-lessac-high VITS-onnx` → Igual que el anterior, pero está optimizado tanto para CPU como para GPU.
         - BARK → formato `en_speaker_0-Male BARK` → De buena calidad pero lento y propenso a alucinaciones.
         - OpenAI TTS → formato `>alloy OpenAI-TTS` → Multilingüe pero necesita una OpenAI API key.
-        - Coqui XTTS → formato `_XTTS_/AUTOMATIC.wav` → Solo disponible para Chinese (Simplified), English, French, German, Italian, Portuguese, Polish, Turkish, Russian, Dutch, Czech, Arabic, Spanish, Hungarian, Korean y Japanese.
 
         ---
 
@@ -279,6 +267,8 @@ language_data = {
         "num_speakers": "Seleccione cuántas personas están hablando en el video.",
         "min_sk": "Mín. de hablantes",
         "max_sk": "Máx. de hablantes",
+        "tts_engine_label": "Motor TTS",
+        "tts_engine_info": "Filtrar voces por motor TTS. 'Todos' muestra todas las voces disponibles.",
         "tts_select": "Seleccione la voz que desea para cada hablante.",
         "sk1": "TTS Hablante 1",
         "sk2": "TTS Hablante 2",
@@ -309,15 +299,6 @@ language_data = {
         "vc_dereverb_info": "Dereverberación: Aplica la dereverberación vocal a las muestras de audio.",
         "vc_remove_label": "Eliminar muestras anteriores",
         "vc_remove_info": "Eliminar muestras anteriores: Elimina las muestras generadas anteriormente, por lo que es necesario crear nuevas.",
-        "xtts_title": "Crear un TTS basado en un audio",
-        "xtts_subtitle": "Sube un archivo de audio de máximo 10 segundos con una voz. Utilizando XTTS, se creará un nuevo TTS con una voz similar al archivo de audio proporcionado.",
-        "xtts_file_label": "Subir un breve audio con la voz",
-        "xtts_name_label": "Nombre para el TTS",
-        "xtts_name_info": "Usa un nombre sencillo",
-        "xtts_dereverb_label": "Dereverberación del audio",
-        "xtts_dereverb_info": "Dereverberación del audio: Aplica la dereverberación vocal al audio",
-        "xtts_button": "Procesar el audio e incluirlo en el selector de TTS",
-        "xtts_footer": "Generar voz XTTS automáticamente: Puedes usar `_XTTS_/AUTOMATIC.wav` en el selector de TTS para generar automáticamente segmentos para cada hablante al generar la traducción.",
         "extra_setting": "Configuraciones Avanzadas",
         "acc_max_label": "Máx. de Aceleración de Audio",
         "acc_max_info": "Aceleración máxima para segmentos de audio traducidos para evitar superposiciones. Un valor de 1.0 representa ninguna aceleración.",
@@ -428,10 +409,8 @@ language_data = {
         # 🧩 **SoniTranslate prend en charge différents moteurs TTS (Text-to-Speech), à savoir :**
         - EDGE-TTS → format `en-AU-WilliamNeural-Male` → Rapide et précis.
         - FACEBOOK MMS → format `en-facebook-mms VITS` → La voix est plus naturelle ; pour le moment, il utilise uniquement le CPU.
-        - PIPER TTS → format `en_US-lessac-high VITS-onnx` → Identique au précédent, mais optimisé pour le CPU et le GPU.
         - BARK → format `en_speaker_0-Male BARK` → Bonne qualité mais lent, et sujet aux hallucinations.
         - OpenAI TTS → format `>alloy OpenAI-TTS` → Multilingue mais nécessite une OpenAI API key.
-        - Coqui XTTS → format `_XTTS_/AUTOMATIC.wav` → Disponible uniquement pour le chinois (simplifié), l'anglais, le français, l'allemand, l'italien, le portugais, le polonais, le turc, le russe, le néerlandais, le tchèque, l'arabe, l'espagnol, le hongrois, le coréen et le japonais.
 
         ---
 
@@ -499,15 +478,6 @@ language_data = {
         "vc_dereverb_info": "Déréverbération : Applique une déréverbération vocale aux échantillons audio.",
         "vc_remove_label": "Supprimer les échantillons précédents",
         "vc_remove_info": "Supprimer les échantillons précédents : Supprime les échantillons précédents générés, de sorte que de nouveaux doivent être créés.",
-        "xtts_title": "Créer un TTS basé sur un audio",
-        "xtts_subtitle": "Téléchargez un fichier audio d'une durée maximale de 10 secondes avec une voix. En utilisant XTTS, un nouveau TTS sera créé avec une voix similaire au fichier audio fourni.",
-        "xtts_file_label": "Télécharger un court audio avec la voix",
-        "xtts_name_label": "Nom pour le TTS",
-        "xtts_name_info": "Utilisez un nom simple",
-        "xtts_dereverb_label": "Déréverbération de l'audio",
-        "xtts_dereverb_info": "Déréverbération de l'audio : Applique une déréverbération vocale à l'audio",
-        "xtts_button": "Traiter l'audio et l'inclure dans le sélecteur TTS",
-        "xtts_footer": "Générer automatiquement un TTS vocal : Vous pouvez utiliser `_XTTS_/AUTOMATIC.wav` dans le sélecteur TTS pour générer automatiquement des segments pour chaque locuteur lors de la génération de la traduction.",
         "extra_setting": "Paramètres avancés",
         "acc_max_label": "Accélération audio max",
         "acc_max_info": "Accélération maximale pour les segments audio traduits afin d'éviter les chevauchements. Une valeur de 1,0 représente aucune accélération",
@@ -618,10 +588,8 @@ language_data = {
         # 🧩 **SoniTranslate unterstützt verschiedene TTS (Text-to-Speech)-Engines, darunter:**
         - EDGE-TTS → Format `en-AU-WilliamNeural-Male` → Schnell und präzise.
         - FACEBOOK MMS → Format `en-facebook-mms VITS` → Die Stimme ist natürlicher; derzeit nur CPU.
-        - PIPER TTS → Format `en_US-lessac-high VITS-onnx` → Wie das vorherige, aber optimiert für CPU und GPU.
         - BARK → Format `en_speaker_0-Male BARK` → Gute Qualität, aber langsam und anfällig für Halluzinationen.
         - OpenAI TTS → Format `>alloy OpenAI-TTS` → Multisprachig, erfordert jedoch einen OpenAI API key
-        - Coqui XTTS → Format `_XTTS_/AUTOMATIC.wav` → Nur verfügbar für Chinesisch (vereinfacht), Englisch, Französisch, Deutsch, Italienisch, Portugiesisch, Polnisch, Türkisch, Russisch, Niederländisch, Tschechisch, Arabisch, Spanisch, Ungarisch, Koreanisch und Japanisch.
 
         ---
 
@@ -689,15 +657,6 @@ language_data = {
         "vc_dereverb_info": "Dereverb: Wendet vokalen Dereverb auf die Audioaufnahmen an.",
         "vc_remove_label": "Vorherige Proben entfernen",
         "vc_remove_info": "Vorherige Proben entfernen: Entfernt die zuvor generierten Proben, sodass neue erstellt werden müssen.",
-        "xtts_title": "Erstellen Sie ein TTS basierend auf einem Audio",
-        "xtts_subtitle": "Laden Sie eine Audiodatei von maximal 10 Sekunden mit einer Stimme hoch. Mit XTTS wird ein neues TTS mit einer Stimme ähnlich der bereitgestellten Audiodatei erstellt.",
-        "xtts_file_label": "Laden Sie eine kurze Audio mit der Stimme hoch",
-        "xtts_name_label": "Name für das TTS",
-        "xtts_name_info": "Verwenden Sie einen einfachen Namen",
-        "xtts_dereverb_label": "Dereverb-Audio",
-        "xtts_dereverb_info": "Dereverb-Audio: Wendet vokalen Dereverb auf die Audioaufnahme an",
-        "xtts_button": "Verarbeiten Sie das Audio und fügen Sie es dem TTS-Auswähler hinzu",
-        "xtts_footer": "Generieren Sie Stimme xtts automatisch: Sie können `_XTTS_/AUTOMATIC.wav` im TTS-Auswähler verwenden, um automatisch Segmente für jeden Sprecher zu generieren, wenn die Übersetzung generiert wird.",
         "extra_setting": "Erweiterte Einstellungen",
         "acc_max_label": "Max Audiobeschleunigung",
         "acc_max_info": "Maximale Beschleunigung für übersetzte Audiosegmente, um Überlappungen zu vermeiden. Ein Wert von 1,0 repräsentiert keine Beschleunigung",
@@ -808,10 +767,8 @@ language_data = {
         # 🧩 **SoniTranslate supporta diversi motori TTS (Text-to-Speech), tra cui:**
         - EDGE-TTS → formato `en-AU-WilliamNeural-Male` → Veloce e preciso.
         - FACEBOOK MMS → formato `en-facebook-mms VITS` → La voce è più naturale; al momento utilizza solo la CPU.
-        - PIPER TTS → formato `en_US-lessac-high VITS-onnx` → Come il precedente, ma ottimizzato sia per CPU che GPU.
         - BARK → formato `en_speaker_0-Male BARK` → Buona qualità ma lenta e soggetta ad allucinazioni.
         - OpenAI TTS → formato `>alloy OpenAI-TTS` → Multilingue ma richiede una OpenAI API key.
-        - Coqui XTTS → formato `_XTTS_/AUTOMATIC.wav` → Disponibile solo per cinese (semplificato), inglese, francese, tedesco, italiano, portoghese, polacco, turco, russo, olandese, ceco, arabo, spagnolo, ungherese, coreano e giapponese.
 
         ---
 
@@ -879,15 +836,6 @@ language_data = {
         "vc_dereverb_info": "Dereverb: Applica dereverb vocale ai campioni audio.",
         "vc_remove_label": "Rimuovi campioni precedenti",
         "vc_remove_info": "Rimuovi campioni precedenti: Rimuove i campioni precedenti generati, quindi è necessario crearne di nuovi.",
-        "xtts_title": "Crea un TTS basato su un audio",
-        "xtts_subtitle": "Carica un file audio di massimo 10 secondi con una voce. Utilizzando XTTS, verrà creato un nuovo TTS con una voce simile al file audio fornito.",
-        "xtts_file_label": "Carica un breve audio con la voce",
-        "xtts_name_label": "Nome per il TTS",
-        "xtts_name_info": "Utilizza un nome semplice",
-        "xtts_dereverb_label": "Dereverb audio",
-        "xtts_dereverb_info": "Dereverb audio: Applica dereverb vocale all'audio",
-        "xtts_button": "Elabora l'audio e includilo nel selettore TTS",
-        "xtts_footer": "Genera automaticamente XTTS vocale: Puoi usare `_XTTS_/AUTOMATIC.wav` nel selettore TTS per generare automaticamente segmenti per ciascun altoparlante durante la generazione della traduzione.",
         "extra_setting": "Impostazioni avanzate",
         "acc_max_label": "Massima accelerazione audio",
         "acc_max_info": "Massima accelerazione per i segmenti audio tradotti per evitare sovrapposizioni. Un valore di 1,0 rappresenta nessuna accelerazione",
@@ -998,10 +946,8 @@ language_data = {
         # 🧩 **SoniTranslateはさまざまなTTS（テキスト読み上げ）エンジンをサポートしています。これらは次のとおりです:**
         - EDGE-TTS → 形式 `en-AU-WilliamNeural-Male` → 速く正確です。
         - FACEBOOK MMS → 形式 `en-facebook-mms VITS` → 音声がより自然です。現時点ではCPUのみを使用します。
-        - PIPER TTS → 形式 `en_US-lessac-high VITS-onnx` → 前述のものと同じですが、CPUとGPUの両方に最適化されています。
         - BARK → 形式 `en_speaker_0-Male BARK` → 品質は良好ですが、遅く、幻覚に陥りやすいです。
         - OpenAI TTS → フォーマット `>alloy OpenAI-TTS` → 多言語対応ですが、OpenAIのAPIキーが必要です
-        - Coqui XTTS → 形式 `_XTTS_/AUTOMATIC.wav` → 中国語（簡体字）、英語、フランス語、ドイツ語、イタリア語、ポルトガル語、ポーランド語、トルコ語、ロシア語、オランダ語、チェコ語、アラビア語、スペイン語、ハンガリー語、韓国語、日本語のみ利用可能です。
 
         ---
 
@@ -1069,15 +1015,6 @@ language_data = {
         "vc_dereverb_info": "リバーブを除去：オーディオサンプルにボーカルリバーブを適用します。",
         "vc_remove_label": "以前のサンプルを削除",
         "vc_remove_info": "以前のサンプルを削除：以前に生成されたサンプルを削除し、新しいサンプルを作成する必要があります。",
-        "xtts_title": "オーディオを基にTTSを作成する",
-        "xtts_subtitle": "声が入った最大10秒のオーディオファイルをアップロードします。 XTTSを使用すると、提供されたオーディオファイルに似た声で新しいTTSが作成されます。",
-        "xtts_file_label": "声の入った短いオーディオをアップロードしてください",
-        "xtts_name_label": "TTSの名前",
-        "xtts_name_info": "簡単な名前を使用してください",
-        "xtts_dereverb_label": "オーディオのリバーブを除去",
-        "xtts_dereverb_info": "オーディオのリバーブを除去：オーディオにボーカルリバーブを適用します",
-        "xtts_button": "オーディオを処理してTTSセレクタに含めます",
-        "xtts_footer": "音声xttsを自動生成する：翻訳を生成する際に各話者のセグメントを自動生成するために、TTSセレクタで`_XTTS_/AUTOMATIC.wav`を使用できます。",
         "extra_setting": "高度な設定",
         "acc_max_label": "最大オーディオ加速度",
         "acc_max_info": "オーバーラップを回避するための翻訳されたオーディオセグメントの最大加速度。値が1.0の場合、加速度はありません",
@@ -1188,11 +1125,9 @@ language_data = {
           # 🧩 **SoniTranslate支持不同的TTS（文本到语音）引擎，包括:**
           - EDGE-TTS → 格式 `en-AU-WilliamNeural-Male` → 快速而准确。
           - FACEBOOK MMS → 格式 `en-facebook-mms VITS` → 声音更自然；目前仅使用CPU。
-          - PIPER TTS → 格式 `en_US-lessac-high VITS-onnx` → 与前一款相同，但针对CPU和GPU进行了优化。
           - BARK → 格式 `en_speaker_0-Male BARK` → 质量良好但速度较慢，易产生幻觉。
           - OpenAI TTS → 格式 `>alloy OpenAI-TTS` → 多语言但需要 OpenAI API key
-          - Coqui XTTS → 格式 `_XTTS_/AUTOMATIC.wav` → 仅支持简体中文、英文、法文、德文、意大利文、葡萄牙文、波兰文、土耳其文、俄文、荷兰文、捷克文、阿拉伯文、西班牙文、匈牙利文、韩文和日文。
-
+  
           ---
 
           # 🎤 如何使用R.V.C.和R.V.C.2语音（可选）🎶
@@ -1259,15 +1194,6 @@ language_data = {
         "vc_dereverb_info": "去混响：将声音去除混响应用于音频样本。",
         "vc_remove_label": "删除先前的样本",
         "vc_remove_info": "删除先前的样本：删除先前生成的样本，因此需要创建新样本。",
-        "xtts_title": "基于音频创建TTS",
-        "xtts_subtitle": "上传最长10秒的带有声音的音频文件。使用XTTS，将创建一个与提供的音频文件类似的新TTS。",
-        "xtts_file_label": "上传具有声音的短音频",
-        "xtts_name_label": "TTS的名称",
-        "xtts_name_info": "使用简单的名称",
-        "xtts_dereverb_label": "去混响音频",
-        "xtts_dereverb_info": "去混响音频：将声音去除混响应用于音频",
-        "xtts_button": "处理音频并将其包含在TTS选择器中",
-        "xtts_footer": "自动生成语音xtts：您可以在TTS选择器中使用 `_XTTS_/AUTOMATIC.wav` 来为每个发言者自动生成片段，以用于生成翻译时。",
         "extra_setting": "高级设置",
         "acc_max_label": "最大音频加速度",
         "acc_max_info": "翻译音频段的最大加速度，以避免重叠。值为1.0表示无加速度",
@@ -1378,10 +1304,8 @@ language_data = {
         # 🧩 **SoniTranslate підтримує різні двигуни TTS (текст-у-мову), які є:**
         - EDGE-TTS → формат `en-AU-WilliamNeural-Male` → Швидкий та точний.
         - FACEBOOK MMS → формат `en-facebook-mms VITS` → Голос більш натуральний; наразі використовується лише ЦП.
-        - PIPER TTS → формат `en_US-lessac-high VITS-onnx` → Те ж саме, що й попередній, але оптимізований як для ЦП, так і для ГПУ.
         - BARK → формат `en_speaker_0-Male BARK` → Хороша якість, але повільна, і вона схильна до галюцинацій.
         - OpenAI TTS → формат `>alloy OpenAI-TTS` → Мультиязычный, але потребує OpenAI API key
-        - Coqui XTTS → формат `_XTTS_/AUTOMATIC.wav` → Доступний лише для китайської (спрощеної), англійської, французької, німецької, італійської, португальської, польської, турецької, російської, голландської, чеської, арабської, іспанської, угорської, корейської та японської.
 
         ---
 
@@ -1449,15 +1373,6 @@ language_data = {
         "vc_dereverb_info": "Прибрати реверберацію: Застосовує вокальну реверберацію до аудіопроб.",
         "vc_remove_label": "Видалити попередні проби",
         "vc_remove_info": "Видалити попередні проби: Видаляє попередні згенеровані проби, тому потрібно створити нові.",
-        "xtts_title": "Створити TTS на основі аудіо",
-        "xtts_subtitle": "Завантажте короткий аудіофайл максимум 10 секунд з голосом. Використовуючи XTTS, буде створений новий TTS з голосом, схожим на вказаний аудіофайл.",
-        "xtts_file_label": "Завантажте короткий аудіофайл з голосом",
-        "xtts_name_label": "Назва для TTS",
-        "xtts_name_info": "Використовуйте просту назву",
-        "xtts_dereverb_label": "Прибрати реверберацію з аудіо",
-        "xtts_dereverb_info": "Прибрати реверберацію з аудіо: Застосовує вокальну реверберацію до аудіо",
-        "xtts_button": "Обробити аудіо та включити його в селектор TTS",
-        "xtts_footer": "Автоматично генеруйте голосовий xtts: Ви можете використовувати `_XTTS_/AUTOMATIC.wav` у селекторі TTS, щоб автоматично генерувати сегменти для кожного говорця при генерації перекладу.",
         "extra_setting": "Додаткові налаштування",
         "acc_max_label": "Макс. прискорення аудіо",
         "acc_max_info": "Максимальне прискорення для перекладених аудіосегментів для уникнення перекриття. Значення 1,0 означає відсутність прискорення",
@@ -1568,11 +1483,9 @@ language_data = {
           # 🧩 **يدعم SoniTranslate محركات TTS (نص إلى كلام) مختلفة، وهي:**
           - EDGE-TTS → الصيغة `en-AU-WilliamNeural-Male` → سريع ودقيق.
           - FACEBOOK MMS → الصيغة `en-facebook-mms VITS` → الصوت أكثر طبيعية؛ في الوقت الحالي، يستخدم فقط وحدة المعالجة المركزية.
-          - PIPER TTS → الصيغة `en_US-lessac-high VITS-onnx` → نفس الشيء كما السابق، ولكنه محسّن لكل من وحدة المعالجة المركزية ووحدة معالجة الرسومات.
           - BARK → الصيغة `en_speaker_0-Male BARK` → جودة جيدة ولكن بطيء، ويميل إلى التهليل.
           - OpenAI TTS → الصيغة `>alloy OpenAI-TTS` → متعدد اللغات ولكن يتطلب OpenAI API key
-          - Coqui XTTS → الصيغة `_XTTS_/AUTOMATIC.wav` → متاحة فقط للصينية (المبسطة)، الإنجليزية، الفرنسية، الألمانية، الإيطالية، البرتغالية، البولندية، التركية، الروسية، الهولندية، التشيكية، العربية، الإسبانية، الهنغارية، الكورية واليابانية.
-
+  
           ---
 
           # 🎤 كيفية استخدام أصوات R.V.C. و R.V.C.2 (اختياري) 🎶
@@ -1639,15 +1552,6 @@ language_data = {
         "vc_dereverb_info": "إزالة الصدى: يُطبَّق تقنية إزالة الصدى الصوتي على عينات الصوت.",
         "vc_remove_label": "إزالة العينات السابقة",
         "vc_remove_info": "إزالة العينات السابقة: قم بإزالة العينات السابقة التي تم إنشاؤها، لذلك يجب إنشاء عينات جديدة.",
-        "xtts_title": "إنشاء TTS استنادًا إلى صوت",
-        "xtts_subtitle": "قم بتحميل ملف صوتي لمدة 10 ثوانٍ كحد أقصى بصوت. باستخدام XTTS، سيتم إنشاء TTS جديد بصوت مشابه للملف الصوتي المقدم.",
-        "xtts_file_label": "قم بتحميل ملف صوتي قصير بالصوت",
-        "xtts_name_label": "اسم لـ TTS",
-        "xtts_name_info": "استخدم اسمًا بسيطًا",
-        "xtts_dereverb_label": "إزالة صدى الصوت",
-        "xtts_dereverb_info": "إزالة صدى الصوت: يُطبَّق تقنية إزالة صدى الصوت على الصوت",
-        "xtts_button": "معالجة الصوت وتضمينه في محدد TTS",
-        "xtts_footer": "توليد صوت xtts تلقائيًا: يمكنك استخدام `_XTTS_/AUTOMATIC.wav` في محدد TTS لتوليد تقاطعات لكل متحدث تلقائيًا عند إنشاء الترجمة.",
         "extra_setting": "إعدادات متقدمة",
         "acc_max_label": "التسارع الصوتي الأقصى",
         "acc_max_info": "التسارع الأقصى لقطع الصوت المترجم لتجنب التداخل. قيمة 1.0 تمثل عدم وجود تسارع",
@@ -1758,10 +1662,8 @@ language_data = {
         # 🧩 **SoniTranslate поддерживает различные движки TTS (текст в речь), которые включают:**
         - EDGE-TTS → формат `en-AU-WilliamNeural-Male` → Быстро и точно.
         - FACEBOOK MMS → формат `en-facebook-mms VITS` → Голос более естественный; на данный момент используется только процессор.
-        - PIPER TTS → формат `en_US-lessac-high VITS-onnx` → То же самое, что и предыдущее, но оптимизировано как для CPU, так и для GPU.
         - BARK → формат `en_speaker_0-Male BARK` → Хорошее качество, но медленное, и оно подвержено галлюцинациям.
         - OpenAI TTS → формат `>alloy OpenAI-TTS` → Многоязычный, но требуется OpenAI API key
-        - Coqui XTTS → формат `_XTTS_/AUTOMATIC.wav` → Доступен только для китайского (упрощенного), английского, французского, немецкого, итальянского, португальского, польского, турецкого, русского, голландского, чешского, арабского, испанского, венгерского, корейского и японского языков.
 
         ---
 
@@ -1829,15 +1731,6 @@ language_data = {
         "vc_dereverb_info": "Удалить реверберацию: Применяет вокальную реверберацию к аудиосэмплам.",
         "vc_remove_label": "Удалить предыдущие сэмплы",
         "vc_remove_info": "Удалить предыдущие сэмплы: Удаляет предыдущие сгенерированные сэмплы, поэтому нужно создавать новые.",
-        "xtts_title": "Создание TTS на основе аудио",
-        "xtts_subtitle": "Загрузите аудиофайл максимум на 10 секунд с голосом. Используя XTTS, будет создан новый TTS с голосом, аналогичным предоставленному аудиофайлу.",
-        "xtts_file_label": "Загрузить короткое аудио с голосом",
-        "xtts_name_label": "Название для TTS",
-        "xtts_name_info": "Используйте простое название",
-        "xtts_dereverb_label": "Удалить реверберацию аудио",
-        "xtts_dereverb_info": "Удалить реверберацию аудио: Применяет вокальную реверберацию к аудио",
-        "xtts_button": "Обработать аудио и включить его в селектор TTS",
-        "xtts_footer": "Генерировать голосовой XTTS автоматически: Вы можете использовать `_XTTS_/AUTOMATIC.wav` в селекторе TTS для автоматической генерации сегментов для каждого говорящего при создании перевода.",
         "extra_setting": "Дополнительные настройки",
         "acc_max_label": "Макс. ускорение аудио",
         "acc_max_info": "Максимальное ускорение для переведенных аудиосегментов для избежания их перекрытия. Значение 1.0 означает отсутствие ускорения",
@@ -1948,10 +1841,8 @@ language_data = {
         # 🧩 **SoniTranslate, farklı TTS (Metin-okuma-sesi) motorlarını destekler, bunlar:**
         - EDGE-TTS → biçim `tr-TR-ZeynepNeural-Kadın` → Hızlı ve doğru.
         - FACEBOOK MMS → biçim `tr-facebook-mms VITS` → Ses daha doğal; şu anda yalnızca CPU kullanıyor.
-        - PIPER TTS → biçim `tr_TR-lessac-high VITS-onnx` → Öncekiyle aynı, ancak hem CPU hem de GPU için optimize edilmiştir.
         - BARK → biçim `tr_speaker_0-Kadın BARK` → İyi kalite ancak yavaş ve halüsinasyonlara eğilimli.
         - OpenAI TTS → biçim `>alloy OpenAI-TTS` → Çok dilli ancak bir OpenAI API key gerektirir
-        - Coqui XTTS → biçim `_XTTS_/AUTOMATIC.wav` → Sadece Çince (Basitleştirilmiş), İngilizce, Fransızca, Almanca, İtalyanca, Portekizce, Lehçe, Türkçe, Rusça, Hollandaca, Çekçe, Arapça, İspanyolca, Macarca, Korece ve Japonca için mevcut.
 
         ---
 
@@ -2020,15 +1911,6 @@ language_data = {
         "vc_dereverb_info": "Yankıyı Azalt: Ses örneklerine yankı azaltma uygular.",
         "vc_remove_label": "Önceki örnekleri Kaldır",
         "vc_remove_info": "Önceki örnekleri Kaldır: Önceki üretilen örnekleri kaldırır, bu nedenle yeni olanları oluşturmak gerekir.",
-        "xtts_title": "Bir ses tabanlı TTS oluştur",
-        "xtts_subtitle": "Sesli bir sesle en fazla 10 saniyelik bir ses dosyası yükleyin. XTTS kullanarak, sağlanan ses dosyasına benzer bir sesle yeni bir TTS oluşturulur.",
-        "xtts_file_label": "Sesli bir sesle kısa bir ses dosyası yükleyin",
-        "xtts_name_label": "TTS için bir isim belirleyin",
-        "xtts_name_info": "Basit bir isim kullanın",
-        "xtts_dereverb_label": "Sesi Yankıdan Temizle",
-        "xtts_dereverb_info": "Sesi Yankıdan Temizle: Sese yankı azaltma uygular",
-        "xtts_button": "Ses işleme ve TTS seçimine dahil et",
-        "xtts_footer": "Ses xtts otomatik olarak oluştur: TTS seçicisinde `_XTTS_/AUTOMATIC.wav`ı kullanarak, çeviri oluştururken her konuşmacı için otomatik olarak bölümler oluşturabilirsiniz.",
         "extra_setting": "Gelişmiş Ayarlar",
         "acc_max_label": "Maksimum Ses Hızlandırması",
         "acc_max_info": "Çakışmayı önlemek için çevrilen ses segmentlerinin maksimum hızlandırması. 1.0 değeri hiçbir hızlandırmayı temsil eder",
@@ -2139,10 +2021,8 @@ language_data = {
         # 🧩 **SoniTranslate mendukung berbagai mesin TTS (Teks-ke-Suara), yaitu:**
         - EDGE-TTS → format `en-AU-WilliamNeural-Male` → Cepat dan akurat.
         - FACEBOOK MMS → format `en-facebook-mms VITS` → Suara lebih alami; saat ini, hanya menggunakan CPU.
-        - PIPER TTS → format `en_US-lessac-high VITS-onnx` → Sama seperti sebelumnya, tetapi dioptimalkan untuk CPU dan GPU.
         - BARK → format `en_speaker_0-Male BARK` → Kualitas bagus tetapi lambat, dan rentan terhadap halusinasi.
         - OpenAI TTS → format `>alloy OpenAI-TTS` → Multibahasa tetapi membutuhkan OpenAI API key
-        - Coqui XTTS → format `_XTTS_/AUTOMATIC.wav` → Hanya tersedia untuk Cina (Sederhana), Inggris, Prancis, Jerman, Italia, Portugis, Polandia, Turki, Rusia, Belanda, Ceko, Arab, Spanyol, Hungaria, Korea, dan Jepang.
 
         ---
 
@@ -2210,15 +2090,6 @@ language_data = {
         "vc_dereverb_info": "Dereverb: Menyertakan dereverb vokal ke sampel audio.",
         "vc_remove_label": "Hapus sampel sebelumnya",
         "vc_remove_info": "Hapus sampel sebelumnya: Menghapus sampel sebelumnya yang dihasilkan, sehingga yang baru perlu dibuat.",
-        "xtts_title": "Buat TTS berdasarkan audio",
-        "xtts_subtitle": "Unggah file audio dengan durasi maksimal 10 detik dengan suara. Dengan menggunakan XTTS, TTS baru akan dibuat dengan suara mirip dengan file audio yang diberikan.",
-        "xtts_file_label": "Unggah audio pendek dengan suara",
-        "xtts_name_label": "Nama untuk TTS",
-        "xtts_name_info": "Gunakan nama sederhana",
-        "xtts_dereverb_label": "Dereverb audio",
-        "xtts_dereverb_info": "Dereverb audio: Menyertakan dereverb vokal ke audio",
-        "xtts_button": "Proses audio dan masukkan ke dalam pemilih TTS",
-        "xtts_footer": "Hasilkan xtts suara secara otomatis: Anda dapat menggunakan `_XTTS_/AUTOMATIC.wav` di pemilih TTS untuk secara otomatis menghasilkan segmen untuk setiap pembicara saat menghasilkan terjemahan.",
         "extra_setting": "Pengaturan Lanjutan",
         "acc_max_label": "Akselerasi Audio maksimum",
         "acc_max_info": "Akselerasi maksimum untuk segmen audio yang diterjemahkan untuk menghindari tumpang tindih. Nilai 1.0 mewakili tidak ada akselerasi",
@@ -2329,10 +2200,8 @@ language_data = {
         # 🧩 **SoniTranslate suporta diferentes motores TTS (Texto para Fala), que são:**
         - EDGE-TTS → formato `en-AU-WilliamNeural-Male` → Rápido e preciso.
         - FACEBOOK MMS → formato `en-facebook-mms VITS` → A voz é mais natural; no momento, usa apenas CPU.
-        - PIPER TTS → formato `en_US-lessac-high VITS-onnx` → O mesmo que o anterior, mas é otimizado para CPU e GPU.
         - BARK → formato `en_speaker_0-Male BARK` → Boa qualidade, mas lento e propenso a alucinações.
         - OpenAI TTS → formato `>alloy OpenAI-TTS` → Multilíngue mas requer uma OpenAI API key
-        - Coqui XTTS → formato `_XTTS_/AUTOMATIC.wav` → Disponível apenas para Chinês (Simplificado), Inglês, Francês, Alemão, Italiano, Português, Polonês, Turco, Russo, Holandês, Tcheco, Árabe, Espanhol, Húngaro, Coreano e Japonês.
 
         ---
 
@@ -2400,15 +2269,6 @@ language_data = {
         "vc_dereverb_info": "Dereverb: Aplica dereverb vocal às amostras de áudio.",
         "vc_remove_label": "Remover amostras anteriores",
         "vc_remove_info": "Remover amostras anteriores: Remove as amostras geradas anteriormente, então novas precisam ser criadas.",
-        "xtts_title": "Criar um TTS baseado em um áudio",
-        "xtts_subtitle": "Carregue um arquivo de áudio de no máximo 10 segundos com uma voz. Usando o XTTS, um novo TTS será criado com uma voz semelhante ao arquivo de áudio fornecido.",
-        "xtts_file_label": "Carregar um áudio curto com a voz",
-        "xtts_name_label": "Nome para o TTS",
-        "xtts_name_info": "Use um nome simples",
-        "xtts_dereverb_label": "Dereverb do áudio",
-        "xtts_dereverb_info": "Dereverb do áudio: Aplica dereverb vocal ao áudio",
-        "xtts_button": "Processar o áudio e incluí-lo no seletor de TTS",
-        "xtts_footer": "Gerar voz xtts automaticamente: Você pode usar `_XTTS_/AUTOMATIC.wav` no seletor de TTS para gerar automaticamente segmentos para cada falante ao gerar a tradução.",
         "extra_setting": "Configurações Avançadas",
         "acc_max_label": "Máx. Aceleração de Áudio",
         "acc_max_info": "Aceleração máxima para segmentos de áudio traduzidos para evitar sobreposições. Um valor de 1.0 representa nenhuma aceleração",
@@ -2519,11 +2379,9 @@ language_data = {
           # 🧩 **SoniTranslate विभिन्न TTS (टेक्स्ट-टू-स्पीच) इंजनों का समर्थन करता है, जो हैं:**
           - EDGE-TTS → प्रारूप `en-AU-WilliamNeural-Male` → तेज़ और सटीक।
           - FACEBOOK MMS → प्रारूप `en-facebook-mms VITS` → आवाज अधिक प्राकृतिक है; वर्तमान में, यह केवल CPU का उपयोग करता है।
-          - PIPER TTS → प्रारूप `en_US-lessac-high VITS-onnx` → पिछले वाले के समान, लेकिन यह CPU और GPU दोनों के लिए अनुकूलित है।
           - BARK → प्रारूप `en_speaker_0-Male BARK` → अच्छी गुणवत्ता है लेकिन धीमी, और यह हैलुसिनेशन के लिए प्रवृत्त है।
           - OpenAI TTS → प्रारूप `>alloy OpenAI-TTS` → बहुभाषी लेकिन इसमें एक OpenAI API key की आवश्यकता है
-          - Coqui XTTS → प्रारूप `_XTTS_/AUTOMATIC.wav` → केवल चीनी (सरलीकृत), अंग्रेजी, फ्रेंच, जर्मन, इतालवी, पुर्तगाली, पोलिश, तुर्की, रूसी, डच, चेक, अरबी, स्पैनिश, हंगेरियन, कोरियाई और जापानी के लिए ही उपलब्ध है।
-
+  
           ---
 
           # 🎤 R.V.C. और R.V.C.2 आवाज़ों का उपयोग कैसे करें (वैकल्पिक) 🎶
@@ -2590,15 +2448,6 @@ language_data = {
         "vc_dereverb_info": "Dereverb: ऑडियो सैंपलों पर ध्वनि dereverb लागू करता है।",
         "vc_remove_label": "पिछले सैंपल हटाएं",
         "vc_remove_info": "पिछले सैंपल हटाएं: पिछले सैंपल हटा देता है: ताकि नए सैंपल उत्पन्न किए जाने की आवश्यकता हो।",
-        "xtts_title": "ऑडियो पर आधारित TTS बनाएं",
-        "xtts_subtitle": "एक ऑडियो फ़ाइल को अधिकतम 10 सेकंड के साथ एक आवाज़ के साथ अपलोड करें। XTTS का उपयोग करके, एक नया TTS बनाया जाएगा जो प्रदान की गई ऑडियो फ़ाइल के समान होगा।",
-        "xtts_file_label": "आवाज़ के साथ एक छोटा ऑडियो अपलोड करें",
-        "xtts_name_label": "TTS के लिए नाम",
-        "xtts_name_info": "एक सरल नाम का उपयोग करें",
-        "xtts_dereverb_label": "Dereverb ऑडियो",
-        "xtts_dereverb_info": "Dereverb ऑडियो: ऑडियो पर ध्वनि dereverb लागू करें",
-        "xtts_button": "ऑडियो प्रक्रिया करें और इसे TTS सेलेक्टर में शामिल करें",
-        "xtts_footer": "स्वचालित रूप से आवाज़ xtts उत्पन्न करें: अनुवाद उत्पन्न करते समय प्रत्येक बोलने वाले के लिए सेगमेंट ऑटोमेटिकली उत्पन्न करने के लिए आप `_XTTS_/AUTOMATIC.wav` का उपयोग कर सकते हैं।",
         "extra_setting": "उन्नत सेटिंग्स",
         "acc_max_label": "अधिकतम ऑडियो त्वरण",
         "acc_max_info": "ओवरलैपिंग से बचने के लिए अनुवादित ऑडियो सेगमेंटों के लिए अधिकतम त्वरण। 1.0 का मान कोई त्वरण नहीं दर्शाता है।",
@@ -2709,10 +2558,8 @@ language_data = {
         # 🧩 **SoniTranslate hỗ trợ các công cụ TTS (Text-to-Speech) khác nhau, bao gồm:**
         - EDGE-TTS → định dạng `en-AU-WilliamNeural-Male` → Nhanh và chính xác.
         - FACEBOOK MMS → định dạng `en-facebook-mms VITS` → Giọng nói tự nhiên hơn; hiện tại chỉ sử dụng CPU.
-        - PIPER TTS → định dạng `en_US-lessac-high VITS-onnx` → Giống như cái trước, nhưng được tối ưu hóa cho cả CPU và GPU.
         - BARK → định dạng `en_speaker_0-Male BARK` → Chất lượng tốt nhưng chậm, và dễ bị ảo giác.
         - OpenAI TTS → định dạng `>alloy OpenAI-TTS` → Đa ngôn ngữ nhưng cần một OpenAI API key
-        - Coqui XTTS → định dạng `_XTTS_/AUTOMATIC.wav` → Chỉ có sẵn cho tiếng Trung (Giản thể), tiếng Anh, tiếng Pháp, tiếng Đức, tiếng Ý, tiếng Bồ Đào Nha, tiếng Ba Lan, tiếng Thổ Nhĩ Kỳ, tiếng Nga, tiếng Hà Lan, tiếng Séc, tiếng Ả Rập, tiếng Tây Ban Nha, tiếng Hungary, tiếng Hàn và tiếng Nhật.
 
         ---
 
@@ -2780,15 +2627,6 @@ language_data = {
         "vc_dereverb_info": "Loại bỏ tiếng vang: Áp dụng loại bỏ tiếng vang vào các mẫu âm thanh.",
         "vc_remove_label": "Loại bỏ các mẫu trước",
         "vc_remove_info": "Loại bỏ các mẫu trước: Loại bỏ các mẫu đã tạo trước đó, vì vậy cần tạo mới.",
-        "xtts_title": "Tạo TTS dựa trên một âm thanh",
-        "xtts_subtitle": "Tải lên một tập tin âm thanh tối đa 10 giây với một giọng nói. Sử dụng XTTS, một TTS mới sẽ được tạo ra với một giọng nói tương tự như tập tin âm thanh được cung cấp.",
-        "xtts_file_label": "Tải lên một âm thanh ngắn với giọng nói",
-        "xtts_name_label": "Tên cho TTS",
-        "xtts_name_info": "Sử dụng một tên đơn giản",
-        "xtts_dereverb_label": "Loại bỏ tiếng vang âm thanh",
-        "xtts_dereverb_info": "Loại bỏ tiếng vang âm thanh: Áp dụng loại bỏ tiếng vang âm thanh",
-        "xtts_button": "Xử lý âm thanh và bao gồm nó trong trình chọn TTS",
-        "xtts_footer": "Tạo TTS giọng nói tự động: Bạn có thể sử dụng `_XTTS_/AUTOMATIC.wav` trong trình chọn TTS để tự động tạo các đoạn cho mỗi người nói khi tạo dịch.",
         "extra_setting": "Cài Đặt Nâng Cao",
         "acc_max_label": "Tăng tốc âm thanh tối đa",
         "acc_max_info": "Tăng tốc tối đa cho các đoạn âm thanh dịch để tránh chồng chéo. Giá trị 1.0 đại diện cho không tăng tốc",
@@ -2899,10 +2737,8 @@ language_data = {
         # 🧩 **SoniTranslate obsługuje różne silniki TTS (tekst do mowy), które to:**
         - EDGE-TTS → format `en-AU-WilliamNeural-Male` → Szybki i dokładny.
         - FACEBOOK MMS → format `en-facebook-mms VITS` → Głos jest bardziej naturalny; obecnie wykorzystuje tylko CPU.
-        - PIPER TTS → format `en_US-lessac-high VITS-onnx` → To samo co poprzednie, ale zoptymalizowane zarówno pod CPU, jak i GPU.
         - BARK → format `en_speaker_0-Male BARK` → Dobra jakość, ale wolne działanie, podatne na halucynacje.
         - OpenAI TTS → format `>alloy OpenAI-TTS` → Wielojęzyczne, ale wymaga klucza OpenAI API
-        - Coqui XTTS → format `_XTTS_/AUTOMATIC.wav` → Dostępne tylko dla języka chińskiego (uproszczonego), angielskiego, francuskiego, niemieckiego, włoskiego, portugalskiego, polskiego, tureckiego, rosyjskiego, niderlandzkiego, czeskiego, arabskiego, hiszpańskiego, węgierskiego, koreańskiego i japońskiego.
 
         ---
 
@@ -2970,15 +2806,6 @@ language_data = {
         "vc_dereverb_info": "Usuń pogłos: Zastosuj usuwanie pogłosu do próbek dźwiękowych.",
         "vc_remove_label": "Usuń poprzednie próbki",
         "vc_remove_info": "Usuń poprzednie próbki: Usuń wcześniej wygenerowane próbki, więc trzeba będzie wygenerować nowe.",
-        "xtts_title": "Utwórz TTS na podstawie dźwięku",
-        "xtts_subtitle": "Prześlij krótki plik dźwiękowy o maksymalnej długości 10 sekund z głosem. Korzystając z XTTS, zostanie utworzony nowy TTS z głosem podobnym do dostarczonego pliku dźwiękowego.",
-        "xtts_file_label": "Prześlij krótki dźwięk z głosem",
-        "xtts_name_label": "Nazwa dla TTS",
-        "xtts_name_info": "Użyj prostej nazwy",
-        "xtts_dereverb_label": "Usuń pogłos dźwięku",
-        "xtts_dereverb_info": "Usuń pogłos dźwięku: Zastosuj usuwanie pogłosu do dźwięku",
-        "xtts_button": "Przetwórz dźwięk i dodaj go do selektora TTS",
-        "xtts_footer": "Automatycznie generuj głos XTTS: Możesz użyć `_XTTS_/AUTOMATIC.wav` w selektorze TTS, aby automatycznie generować segmenty dla każdego mówcy podczas generowania tłumaczenia.",
         "extra_setting": "Ustawienia Zaawansowane",
         "acc_max_label": "Maks. przyspieszenie dźwięku",
         "acc_max_info": "Maksymalne przyspieszenie dla przetłumaczonych segmentów dźwiękowych, aby uniknąć nakładania się. Wartość 1.0 oznacza brak przyspieszenia",
@@ -3089,10 +2916,8 @@ language_data = {
         # 🧩 **SoniTranslate stöder olika TTS (Text-to-Speech) motorer, vilka är:**
         - EDGE-TTS → format `en-AU-WilliamNeural-Male` → Snabbt och noggrant.
         - FACEBOOK MMS → format `en-facebook-mms VITS` → Rösten är mer naturlig; för tillfället använder den endast CPU.
-        - PIPER TTS → format `en_US-lessac-high VITS-onnx` → Samma som den föregående, men den är optimerad för både CPU och GPU.
         - BARK → format `en_speaker_0-Male BARK` → Bra kvalitet men långsam och benägen för hallucinationer.
         - OpenAI TTS → format `>alloy OpenAI-TTS` → Multispråkigt men kräver en OpenAI API-nyckel
-        - Coqui XTTS → format `_XTTS_/AUTOMATIC.wav` → Endast tillgängligt för kinesiska (förenklad), engelska, franska, tyska, italienska, portugisiska, polska, turkiska, ryska, nederländska, tjeckiska, arabiska, spanska, ungerska, koreanska och japanska.
 
         ---
 
@@ -3160,15 +2985,6 @@ language_data = {
         "vc_dereverb_info": "Dereverb: Tillämpar vokal dereverb på ljudproverna.",
         "vc_remove_label": "Ta bort tidigare prover",
         "vc_remove_info": "Ta bort tidigare prover: Ta bort de tidigare genererade proven, så nya måste skapas.",
-        "xtts_title": "Skapa en TTS baserad på ett ljud",
-        "xtts_subtitle": "Ladda upp en ljudfil på maximalt 10 sekunder med en röst. Genom att använda XTTS kommer en ny TTS att skapas med en röst liknande den tillhandahållna ljudfilen.",
-        "xtts_file_label": "Ladda upp ett kort ljud med rösten",
-        "xtts_name_label": "Namn för TTS",
-        "xtts_name_info": "Använd ett enkelt namn",
-        "xtts_dereverb_label": "Dereverb ljud",
-        "xtts_dereverb_info": "Dereverb ljud: Tillämpar vokal dereverb på ljudet",
-        "xtts_button": "Bearbeta ljudet och inkludera det i TTS-väljaren",
-        "xtts_footer": "Generera röst xtts automatiskt: Du kan använda `_XTTS_/AUTOMATIC.wav` i TTS-väljaren för att automatiskt generera segment för varje högtalare vid generering av översättningen.",
         "extra_setting": "Avancerade Inställningar",
         "acc_max_label": "Max Ljudacceleration",
         "acc_max_info": "Maximal acceleration för översatta ljudsegment för att undvika överlappning. En värde på 1,0 representerar ingen acceleration",
@@ -3279,10 +3095,8 @@ language_data = {
         # 🧩 **SoniTranslate는 다양한 TTS (텍스트 음성 변환) 엔진을 지원합니다. 이는 다음과 같습니다:**
         - EDGE-TTS → 형식 `en-AU-WilliamNeural-Male` → 빠르고 정확합니다.
         - FACEBOOK MMS → 형식 `en-facebook-mms VITS` → 음성이 더 자연스럽지만 현재 CPU만 사용됩니다.
-        - PIPER TTS → 형식 `en_US-lessac-high VITS-onnx` → 이전 것과 동일하지만 CPU와 GPU 모두 최적화되었습니다.
         - BARK → 형식 `en_speaker_0-Male BARK` → 품질은 좋지만 느리고 환각에 취약합니다.
         - OpenAI TTS → 형식 `>alloy OpenAI-TTS` → 다국어지만 OpenAI API 키가 필요합니다
-        - Coqui XTTS → 형식 `_XTTS_/AUTOMATIC.wav` → 중국어 (간체), 영어, 프랑스어, 독일어, 이탈리아어, 포르투갈어, 폴란드어, 터키어, 러시아어, 네덜란드어, 체코어, 아랍어, 스페인어, 헝가리어, 한국어 및 일본어만 사용할 수 있습니다.
 
         ---
 
@@ -3350,15 +3164,6 @@ language_data = {
         "vc_dereverb_info": "소음 제거: 오디오 샘플에 음성 소음 제거를 적용합니다.",
         "vc_remove_label": "이전 샘플 제거",
         "vc_remove_info": "이전 샘플 제거: 생성된 이전 샘플을 제거하므로 새로 생성해야 합니다.",
-        "xtts_title": "오디오 기반 TTS 생성",
-        "xtts_subtitle": "음성을 포함한 최대 10초의 짧은 오디오 파일을 업로드하세요. XTTS를 사용하여 제공된 오디오 파일과 유사한 음성을 가진 새 TTS가 생성됩니다.",
-        "xtts_file_label": "음성을 포함한 짧은 오디오를 업로드하세요",
-        "xtts_name_label": "TTS에 대한 이름",
-        "xtts_name_info": "간단한 이름을 사용하세요",
-        "xtts_dereverb_label": "음성 소음 제거",
-        "xtts_dereverb_info": "음성 소음 제거: 오디오에 음성 소음 제거를 적용합니다",
-        "xtts_button": "오디오를 처리하고 TTS 선택기에 포함시킵니다",
-        "xtts_footer": "음성 xtts 자동 생성: 번역 생성 시 각 스피커에 대해 세그먼트를 자동으로 생성하려면 TTS 선택기에서 `_XTTS_/AUTOMATIC.wav`를 사용할 수 있습니다.",
         "extra_setting": "고급 설정",
         "acc_max_label": "최대 오디오 가속도",
         "acc_max_info": "중첩을 피하기 위해 번역된 오디오 세그먼트에 대한 최대 가속도. 값이 1.0이면 가속도가 없음을 의미합니다",
@@ -3469,10 +3274,8 @@ language_data = {
         # 🧩 **SoniTranslate विविध TTS (पाठ-टू-स्पीच) इंजिनसाठी समर्थन करते, ज्या म्हणजे:**
         - EDGE-TTS → स्वरूप `en-AU-WilliamNeural-Male` → जलद आणि खात्रीशील.
         - FACEBOOK MMS → स्वरूप `en-facebook-mms VITS` → ध्वनी अधिक प्राकृतिक आहे; ह्या क्षणी, हे केवळ CPU वापरते.
-        - PIPER TTS → स्वरूप `en_US-lessac-high VITS-onnx` → म्हणजे अखेरचा, परंतु ह्यात CPU आणि GPU दोन्हीत अनुकूलित केले आहे.
         - BARK → स्वरूप `en_speaker_0-Male BARK` → चांगली गुणवत्ता परंतु मंद, आणि हे हल्ल्यांसाठी आदर्श आहे.
         - OpenAI TTS → स्वरूप `>alloy OpenAI-TTS` → बहुभाषिक आहे पण OpenAI API की आवश्यकता आहे
-        - Coqui XTTS → स्वरूप `_XTTS_/AUTOMATIC.wav` → केवळ उपलब्ध आहे: चिनी (सरलीकृत), इंग्रजी, फ्रेंच, जर्मन, इटालियन, पोर्तुगीज, पोलिश, तुर्की, रशियन, डच, चेक, अरबी, स्पॅनिश, हंगेरियन, कोरियन आणि जपानी.
 
         ---
 
@@ -3538,15 +3341,6 @@ language_data = {
         "vc_dereverb_info": "Dereverb: ऑडियो सॅम्पल्सवर ध्वनीक सांकेतिक दिवस लागू करते.",
         "vc_remove_label": "आधीचे सॅम्पल्स काढा",
         "vc_remove_info": "आधीचे सॅम्पल्स काढा: मागील सॅम्पल्स काढा: मागील सॅम्पल्स काढा, म्हणजे नवीन सामग्री करण्यासाठी त्या नवीन सॅम्पल्स बनवणे आवश्यक आहे.",
-        "xtts_title": "ऑडियोवर आधारित TTS तयार करा",
-        "xtts_subtitle": "आवाजासह 10 सेकंदांचा मोठा ऑडियो फाईल अपलोड करा. XTTS वापरून, दिलेल्या ऑडियो फाईलसोबत समान आवाजासह नवीन TTS तयार केला जाईल.",
-        "xtts_file_label": "आवाजासह एक क्षिप्र ऑडियो अपलोड करा",
-        "xtts_name_label": "TTS साठी नाव",
-        "xtts_name_info": "एक साधा नाव वापरा",
-        "xtts_dereverb_label": "ऑडियोवर ध्वनीक सांकेतिक दिवस लागू करा",
-        "xtts_dereverb_info": "ऑडियोवर ध्वनीक सांकेतिक दिवस लागू करा: ऑडियोवर ध्वनीक सांकेतिक दिवस लागू करते",
-        "xtts_button": "ऑडियो प्रक्रिया करा आणि त्यामध्ये समाविष्ट करा",
-        "xtts_footer": "स्वयंचली आवाज XTTS उत्पादित करा: आपण TTS निवडकासाठी `_XTTS_/AUTOMATIC.wav` वापरू शकता, प्रत्येक वक्त्यासाठी नवीन सेगमेंट उत्पन्न करण्यासाठी आणि अनुवाद वापरताना एकत्रित करण्यासाठी।",
         "extra_setting": "उन्नत सेटिंग्ज",
         "acc_max_label": "ऑडियो अधिकतम एक्सेलरेशन",
         "acc_max_info": "ओव्हरलॅपिंग टाळण्यासाठी अनुवादित ऑडियो सेगमेंटसाठी अधिकतम एक्सेलरेशन. 1.0 ची एक मूल्य अधिकतम एक्सेलरेशन प्रतिनिधित्व करते",
@@ -3657,10 +3451,8 @@ language_data = {
         # 🧩 **SoniTranslate, fərqli TTS (Mətnə Səsləndirmə) mühərriklərini dəstəkləyir ki, onlar:**
         - EDGE-TTS → format `en-AU-WilliamNeural-Male` → Sürətli və dəqiqdir.
         - FACEBOOK MMS → format `en-facebook-mms VITS` → Səsi daha doğaldır; ancaq ancaq CPU istifadə edir.
-        - PIPER TTS → format `en_US-lessac-high VITS-onnx` → Əvvəlki ilə eynidir, ancaq hem CPU, hem də GPU üçün optimalaşdırılmışdır.
         - BARK → format `en_speaker_0-Male BARK` → Yaxşı keyfiyyətli, ancaq yavaş və halüsinasiyalara meyllidir.
         - OpenAI TTS → format `>alloy OpenAI-TTS` → Çoxdilli, lakin OpenAI API açarı tələb olunur
-        - Coqui XTTS → format `_XTTS_/AUTOMATIC.wav` → Yalnız Çin (Sadələşdirilmiş), İngilis, Fransız, Alman, İtalyan, Portuqal, Poliş, Türk, Rus, Holland, Çex, Ərəb, İspan, Macar, Korey və Yapon dilində mövcuddur.
 
         ---
 
@@ -3728,15 +3520,6 @@ language_data = {
         "vc_dereverb_info": "Dereverb: Səs nümunələrinə vokal dereverb tətbiq edir.",
         "vc_remove_label": "Əvvəlki nümunələri silin",
         "vc_remove_info": "Əvvəlki nümunələri silin: Əvvəlki yaradılmış nümunələri silir, beləliklə yeni olanları yaratmaq lazımdır.",
-        "xtts_title": "Səsə əsaslanan bir TTS yaratın",
-        "xtts_subtitle": "Maksimum 10 saniyəlik bir səs faylı yükləyin. XTTS istifadə edərək, müvafiq səslə bir TTS yeni bir səs yaradılacaq.",
-        "xtts_file_label": "Səslə qısa bir səs yükləyin",
-        "xtts_name_label": "TTS üçün ad",
-        "xtts_name_info": "Sadə bir ad istifadə edin",
-        "xtts_dereverb_label": "Səsi dereverb edin",
-        "xtts_dereverb_info": "Səsi dereverb edin: Səsə vokal dereverb tətbiq edir",
-        "xtts_button": "Səsi proses edin və TTS seçiciyə daxil edin",
-        "xtts_footer": "Səs xtts-ini avtomatik olaraq yaradın: Tərcüməni yaratarkən hər səsçiyə avtomatik olaraq segmentlər yaratmaq üçün TTS seçicidə `_XTTS_/AUTOMATIC.wav` -dən istifadə edə bilərsiniz.",
         "extra_setting": "Əlavə Ayarlar",
         "acc_max_label": "Maksimum Audio sürəti",
         "acc_max_info": "Üstünlük təşkil etməmək üçün tərcümə olunmuş audio segmentlərinin maksimum sürəti. 1.0 dəyəri heç bir sürəti təşkil etmir",
@@ -3848,10 +3631,8 @@ language_data = {
         # 🧩 **SoniTranslate از موتورهای مختلف TTS (متن به گفتار) پشتیبانی می‌کند، که شامل:**
         - EDGE-TTS → فرمت `en-AU-WilliamNeural-Male` → سریع و دقیق.
         - FACEBOOK MMS → فرمت `en-facebook-mms VITS` → صدای طبیعی‌تر؛ در حال حاضر فقط از CPU استفاده می‌کند.
-        - PIPER TTS → فرمت `en_US-lessac-high VITS-onnx` → مانند قبلی، اما برای CPU و GPU بهینه‌سازی شده است.
         - BARK → فرمت `en_speaker_0-Male BARK` → کیفیت خوب ولی کند و مستعد هذیان.
         - OpenAI TTS → فرمت `>alloy OpenAI-TTS` → چندزبانه اما نیاز به کلید API OpenAI دارد.
-        - Coqui XTTS → فرمت `_XTTS_/AUTOMATIC.wav` → فقط برای چینی (ساده‌شده)، انگلیسی، فرانسوی، آلمانی، ایتالیایی، پرتغالی، لهستانی، ترکی، روسی، هلندی، چک، عربی، اسپانیایی، مجارستانی، کره‌ای و ژاپنی در دسترس است.
 
         ---
 
@@ -3919,15 +3700,6 @@ language_data = {
         "vc_dereverb_info": "حذف اکو: حذف اکو صوتی از نمونه‌های صوتی.",
         "vc_remove_label": "حذف نمونه‌های قبلی",
         "vc_remove_info": "حذف نمونه‌های قبلی: حذف نمونه‌های قبلی تولید شده، بنابراین نمونه‌های جدید نیاز به تولید دارند.",
-        "xtts_title": "ایجاد TTS بر اساس یک فایل صوتی",
-        "xtts_subtitle": "یک فایل صوتی کوتاه با صدای حداکثر 10 ثانیه آپلود کنید. با استفاده از XTTS، یک TTS جدید با صدای مشابه به فایل صوتی ارائه شده ایجاد خواهد شد.",
-        "xtts_file_label": "یک فایل صوتی کوتاه با صدا آپلود کنید",
-        "xtts_name_label": "نام برای TTS",
-        "xtts_name_info": "یک نام ساده استفاده کنید",
-        "xtts_dereverb_label": "حذف اکو صوتی",
-        "xtts_dereverb_info": "حذف اکو صوتی: حذف اکو از صوت",
-        "xtts_button": "پردازش صوت و افزودن آن به انتخابگر TTS",
-        "xtts_footer": "تولید صدای XTTS به طور خودکار: می‌توانید از `_XTTS_/AUTOMATIC.wav` در انتخابگر TTS برای تولید خودکار بخش‌ها برای هر گوینده هنگام تولید ترجمه استفاده کنید.",
         "extra_setting": "تنظیمات پیشرفته",
         "acc_max_label": "حداکثر شتاب صوتی",
         "acc_max_info": "حداکثر شتاب برای بخش‌های صوتی ترجمه شده برای جلوگیری از تداخل. مقدار 1.0 نمایانگر بدون شتاب است",
@@ -4039,10 +3811,8 @@ language_data = {
         # 🧩 **SoniTranslate ondersteun verskillende TTS (Teks-na-Spraak) enjins, wat is:**
         - EDGE-TTS → formaat `en-AU-WilliamNeural-Male` → Vinnig en akkuraat.
         - FACEBOOK MMS → formaat `en-facebook-mms VITS` → Die stem is meer natuurlik; op die oomblik gebruik dit net CPU.
-        - PIPER TTS → formaat `en_US-lessac-high VITS-onnx` → Dieselfde as die vorige een, maar dit is geoptimaliseer vir beide CPU en GPU.
         - BARK → formaat `en_speaker_0-Male BARK` → Goeie kwaliteit maar stadig, en dit is geneig tot hallusinasies.
         - OpenAI TTS → formaat `>alloy OpenAI-TTS` → Veeltalig maar dit benodig 'n OpenAI API sleutel.
-        - Coqui XTTS → formaat `_XTTS_/AUTOMATIC.wav` → Slegs beskikbaar vir Vereenvoudigde Chinees, Engels, Frans, Duits, Italiaans, Portugees, Pools, Turks, Russies, Nederlands, Tsjeggies, Arabies, Spaans, Hongaars, Koreaans en Japanees.
 
         ---
 
@@ -4110,15 +3880,6 @@ language_data = {
         "vc_dereverb_info": "Dereverb: Pas vokale dereverb toe op die oudio monsters.",
         "vc_remove_label": "Verwyder vorige monsters",
         "vc_remove_info": "Verwyder vorige monsters: Verwyder die vorige monsters wat gegenereer is, sodat nuwe monsters geskep moet word.",
-        "xtts_title": "Skep 'n TTS gebaseer op 'n oudio",
-        "xtts_subtitle": "Laai 'n oudio lêer van maksimum 10 sekondes op met 'n stem. Deur XTTS te gebruik, sal 'n nuwe TTS geskep word met 'n stem soortgelyk aan die verskafde oudio lêer.",
-        "xtts_file_label": "Laai 'n kort oudio op met die stem",
-        "xtts_name_label": "Naam vir die TTS",
-        "xtts_name_info": "Gebruik 'n eenvoudige naam",
-        "xtts_dereverb_label": "Dereverb oudio",
-        "xtts_dereverb_info": "Dereverb oudio: Pas vokale dereverb toe op die oudio",
-        "xtts_button": "Verwerk die oudio en sluit dit in die TTS keurder in",
-        "xtts_footer": "Genereer stem xtts outomaties: Jy kan `_XTTS_/AUTOMATIC.wav` gebruik in die TTS keurder om outomaties segmente te genereer vir elke spreker wanneer die vertaling gegenereer word.",
         "extra_setting": "Gevorderde Instellings",
         "acc_max_label": "Max Oudio versnelling",
         "acc_max_info": "Maksimum versnelling vir vertaalde oudio segmente om oorvleueling te vermy. 'n Waarde van 1.0 verteenwoordig geen versnelling nie",

@@ -15,12 +15,18 @@ TRANSLATION_PROCESS_OPTIONS = [
     "gpt-3.5-turbo-0125",
     "gpt-4-turbo-preview_batch",
     "gpt-4-turbo-preview",
+    "NLLB-200-Distilled-600M",
+    "NLLB-200-1.3B",
+    "NLLB-200-3.3B",
     "disable_translation",
 ]
 DOCS_TRANSLATION_PROCESS_OPTIONS = [
     "google_translator",
     "gpt-3.5-turbo-0125",
     "gpt-4-turbo-preview",
+    "NLLB-200-Distilled-600M",
+    "NLLB-200-1.3B",
+    "NLLB-200-3.3B",
     "disable_translation",
 ]
 
@@ -450,6 +456,14 @@ def translate_text(
                 target,
                 token_batch_limit,
                 source
+            )
+        case model if model.startswith("NLLB-200"):
+            from .nllb_translate import nllb_translate_batch
+            return nllb_translate_batch(
+                segments,
+                fix_code_language(target),
+                fix_code_language(source),
+                model_name=model,
             )
         case "disable_translation":
             return segments

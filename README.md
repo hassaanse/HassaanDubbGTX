@@ -208,20 +208,6 @@ pip install onnxruntime-gpu
 After installing FFmpeg, you can install these optional packages.
 
 
-[Piper TTS](https://github.com/rhasspy/piper) is a fast, local neural text to speech system that sounds great and is optimized for the Raspberry Pi 4. Piper is used in a variety of projects. Voices are trained with VITS and exported to the onnxruntime.
-
-```
-pip install -q piper-tts==1.2.0
-```
-
-[Coqui XTTS](https://github.com/coqui-ai/TTS) is a text-to-speech (TTS) model that lets you generate realistic voices in different languages. It can clone voices with just a short audio clip, even speak in a different language! It's like having a personal voice mimic for any text you need spoken.
-
-```
-pip install -q -r requirements_xtts.txt
-pip install -q TTS==0.21.1  --no-deps
-```
-
-
 ### Running SoniTranslate
 
 To run SoniTranslate locally, make sure the `sonitr` conda environment is active:
@@ -325,7 +311,7 @@ Feel free to customize these arguments according to your preferences and require
 
 🔥 2024/02/22: Added freevc for voice imitation, fixed voiceless track, divide segments. New languages support (Swedish, Amharic, Welsh, Croatian, Icelandic, Georgian, Khmer, Slovak, Albanian, Serbian, Azerbaijani, Bulgarian, Galician, Gujarati, Kazakh, Kannada, Lithuanian, Latvian, Malayalam, Romanian, Sinhala and Sundanese). New translations of the GUI (Spanish, French, German, Italian, Japanese, Chinese Simplified, Ukrainian, Arabic, Russian, Turkish, Indonesian, Portuguese, Hindi, Vietnamese, Polish, Swedish, Korean, Marathi and Azerbaijani). With subtitle file, no align and the media file is not needed to process the SRT file. Burn subtitles to video. Queue can accept multiple tasks simultaneously. Sound alert notification. Continue process from last checkpoint. Acceleration rate regulation.
 
-🔥 2024/01/16: Expanded language support (Thai, Nepali, Catalan, Javanese, Tamil, Marathi, Telugu, Bengali and Indonesian), the introduction of whisper large v3, configurable GUI options, integration of BARK, Facebook-mms, Coqui XTTS, and Piper-TTS. Additional features included audio separation utilities, XTTS WAV creation, use an SRT file as a base for translation, document translation, manual speaker editing, and flexible output options (video, audio, subtitles).
+🔥 2024/01/16: Expanded language support (Thai, Nepali, Catalan, Javanese, Tamil, Marathi, Telugu, Bengali and Indonesian), the introduction of whisper large v3, configurable GUI options, integration of BARK, Facebook-mms, and Edge-TTS. Additional features included audio separation utilities, use an SRT file as a base for translation, document translation, manual speaker editing, and flexible output options (video, audio, subtitles).
 
 🔥 2023/10/29: Edit the translated subtitle, download it, adjust volume and speed options.
 
@@ -359,8 +345,6 @@ This project leverages a number of open-source projects. We would like to acknow
 - [CTranslate2](https://github.com/OpenNMT/CTranslate2)
 - [Transformers](https://github.com/huggingface/transformers)
 - [FFmpeg](https://github.com/FFmpeg/FFmpeg)
-- [Piper](https://github.com/rhasspy/piper)
-- [Coqui TTS](https://github.com/coqui-ai/TTS)
 - [pypdf](https://github.com/py-pdf/pypdf)
 - [OpenVoice](https://github.com/myshell-ai/OpenVoice)
 

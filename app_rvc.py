@@ -1,4 +1,6 @@
+import sentencepiece  # noqa: F401 - pre-import to avoid race condition with gradio's background thread
 import gradio as gr
+YOUR_HF_TOKEN = os.getenv("YOUR_HF_TOKEN", "")
 from soni_translate.logging_setup import (
     logger,
     set_logging_level,
@@ -11,8 +13,6 @@ from soni_translate.audio_segments import create_translated_audio
 from soni_translate.text_to_speech import (
     audio_segmentation_to_voice,
     edge_tts_voices_list,
-    coqui_xtts_voices_list,
-    piper_tts_voices_list,
     create_wav_file_vc,
     accelerate_segments,
 )
@@ -102,7 +102,6 @@ directories = [
     "logs",
     "weights",
     "clean_song_output",
-    "_XTTS_",
     f"audio2{os.sep}audio",
     "audio",
     "outputs",
@@ -114,30 +113,53 @@ directories = [
 ]
 
 
+TTS_ENGINES = [
+    "All",
+    "Edge TTS",
+    "Bark TTS",
+    "Facebook MMS VITS",
+    "OpenAI TTS",
+]
+
+
 class TTS_Info:
-    def __init__(self, piper_enabled, xtts_enabled):
-        self.list_edge = edge_tts_voices_list()
+    def __init__(self):
+        try:
+            self.list_edge = edge_tts_voices_list()
+        except Exception as error:
+            logger.warning(
+                f"Edge TTS unavailable (cloud service): {error}. "
+                "Using local TTS engines only."
+            )
+            self.list_edge = []
         self.list_bark = list(BARK_VOICES_LIST.keys())
         self.list_vits = list(VITS_VOICES_LIST.keys())
-        self.list_openai_tts = OPENAI_TTS_MODELS
-        self.piper_enabled = piper_enabled
-        self.list_vits_onnx = (
-            piper_tts_voices_list() if self.piper_enabled else []
-        )
-        self.xtts_enabled = xtts_enabled
+        try:
+            self.list_openai_tts = OPENAI_TTS_MODELS
+        except Exception:
+            self.list_openai_tts = []
 
     def tts_list(self):
-        self.list_coqui_xtts = (
-            coqui_xtts_voices_list() if self.xtts_enabled else []
-        )
-        list_tts = self.list_coqui_xtts + sorted(
+        list_tts = sorted(
             self.list_edge
             + self.list_bark
             + self.list_vits
             + self.list_openai_tts
-            + self.list_vits_onnx
         )
         return list_tts
+
+    def tts_list_by_engine(self, engine="All"):
+        if engine == "All":
+            return self.tts_list()
+
+        engine_map = {
+            "Edge TTS": self.list_edge,
+            "Bark TTS": self.list_bark,
+            "Facebook MMS VITS": self.list_vits,
+            "OpenAI TTS": self.list_openai_tts,
+        }
+        voices = engine_map.get(engine, [])
+        return sorted(voices)
 
 
 def prog_disp(msg, percent, is_gui, progress=None):
@@ -293,34 +315,7 @@ class SoniTranslate(SoniTrCache):
         logger.info(f"Working in: {self.device}")
 
     def get_tts_voice_list(self):
-        try:
-            from piper import PiperVoice  # noqa
-
-            piper_enabled = True
-            logger.info("PIPER TTS enabled")
-        except Exception as error:
-            logger.debug(str(error))
-            piper_enabled = False
-            logger.info("PIPER TTS disabled")
-        try:
-            from TTS.api import TTS  # noqa
-
-            xtts_enabled = True
-            logger.info("Coqui XTTS enabled")
-            logger.info(
-                "In this app, by using Coqui TTS (text-to-speech), you "
-                "acknowledge and agree to the license.\n"
-                "You confirm that you have read, understood, and agreed "
-                "to the Terms and Conditions specified at the following "
-                "link:\nhttps://coqui.ai/cpml.txt."
-            )
-            os.environ["COQUI_TOS_AGREED"] = "1"
-        except Exception as error:
-            logger.debug(str(error))
-            xtts_enabled = False
-            logger.info("Coqui XTTS disabled")
-
-        self.tts_info = TTS_Info(piper_enabled, xtts_enabled)
+        self.tts_info = TTS_Info()
 
         return self.tts_info.tts_list()
 
@@ -337,12 +332,12 @@ class SoniTranslate(SoniTrCache):
         path_arg = [x.strip() for x in path_arg.split(',')]
         path_arg = get_valid_files(path_arg)
 
-        edit_text_arg = kwargs[31]
-        get_text_arg = kwargs[32]
+        edit_text_arg = kwargs[30]
+        get_text_arg = kwargs[31]
 
         is_gui_arg = kwargs[-1]
 
-        kwargs = kwargs[3:]
+        kwargs = (os.getenv("YOUR_HF_TOKEN", ""),) + kwargs[3:]
 
         media_batch = media_file_arg + link_media_arg + path_arg
         media_batch = list(filter(lambda x: x != "", media_batch))
@@ -380,7 +375,7 @@ class SoniTranslate(SoniTrCache):
         media_file=None,
         link_media="",
         directory_input="",
-        YOUR_HF_TOKEN="",
+        YOUR_HF_TOKEN=os.getenv("YOUR_HF_TOKEN", ""),
         preview=False,
         transcriber_model="large-v3",
         batch_size=4,
@@ -389,18 +384,18 @@ class SoniTranslate(SoniTrCache):
         target_language="English (en)",
         min_speakers=1,
         max_speakers=1,
-        tts_voice00="en-US-EmmaMultilingualNeural-Female",
-        tts_voice01="en-US-AndrewMultilingualNeural-Male",
-        tts_voice02="en-US-AvaMultilingualNeural-Female",
-        tts_voice03="en-US-BrianMultilingualNeural-Male",
-        tts_voice04="de-DE-SeraphinaMultilingualNeural-Female",
-        tts_voice05="de-DE-FlorianMultilingualNeural-Male",
-        tts_voice06="fr-FR-VivienneMultilingualNeural-Female",
-        tts_voice07="fr-FR-RemyMultilingualNeural-Male",
-        tts_voice08="en-US-EmmaMultilingualNeural-Female",
-        tts_voice09="en-US-AndrewMultilingualNeural-Male",
-        tts_voice10="en-US-EmmaMultilingualNeural-Female",
-        tts_voice11="en-US-AndrewMultilingualNeural-Male",
+        tts_voice00="en-US-GuyNeural-Male",
+        tts_voice01="en-US-GuyNeural-Male",
+        tts_voice02="en-US-GuyNeural-Male",
+        tts_voice03="en-US-GuyNeural-Male",
+        tts_voice04="en-US-GuyNeural-Male",
+        tts_voice05="en-US-GuyNeural-Male",
+        tts_voice06="en-US-GuyNeural-Male",
+        tts_voice07="en-US-GuyNeural-Male",
+        tts_voice08="en-US-GuyNeural-Male",
+        tts_voice09="en-US-GuyNeural-Male",
+        tts_voice10="en-US-GuyNeural-Male",
+        tts_voice11="en-US-GuyNeural-Male",
         video_output_name="",
         mix_method_audio="Adjusting volumes and mixing audio",
         max_accelerate_audio=2.1,
@@ -425,7 +420,6 @@ class SoniTranslate(SoniTrCache):
         voice_imitation_vocals_dereverb=False,
         voice_imitation_remove_previous=True,
         voice_imitation_method="freevc",
-        dereverb_automatic_xtts=True,
         text_segmentation_scale="sentence",
         divide_text_segments_by="",
         soft_subtitles_to_video=True,
@@ -437,14 +431,9 @@ class SoniTranslate(SoniTrCache):
         progress=gr.Progress(),
     ):
         if not YOUR_HF_TOKEN:
-            YOUR_HF_TOKEN = os.getenv("YOUR_HF_TOKEN")
-            if diarization_model == "disable" or max_speakers == 1:
-                if YOUR_HF_TOKEN is None:
-                    YOUR_HF_TOKEN = ""
-            elif not YOUR_HF_TOKEN:
-                raise ValueError("No valid Hugging Face token")
-            else:
-                os.environ["YOUR_HF_TOKEN"] = YOUR_HF_TOKEN
+            YOUR_HF_TOKEN = os.getenv("YOUR_HF_TOKEN", "")
+
+        os.environ["YOUR_HF_TOKEN"] = YOUR_HF_TOKEN
 
         if (
             "gpt" in translate_process
@@ -452,6 +441,23 @@ class SoniTranslate(SoniTrCache):
             or "OpenAI-TTS" in tts_voice00
         ):
             check_openai_api_key()
+
+        # Warn about cloud TTS usage
+        cloud_tts_voices = []
+        all_tts_voices = [tts_voice00, tts_voice01, tts_voice02, tts_voice03,
+                          tts_voice04, tts_voice05, tts_voice06, tts_voice07,
+                          tts_voice08, tts_voice09, tts_voice10, tts_voice11]
+        for tv in all_tts_voices:
+            if tv and (tv.endswith("-Male") or tv.endswith("-Female")):
+                if tv not in cloud_tts_voices:
+                    cloud_tts_voices.append(tv)
+        if cloud_tts_voices:
+            logger.warning(
+                f"Cloud TTS voices detected: {cloud_tts_voices}. "
+                "These require an internet connection. "
+                "For fully offline use, select "
+                "BARK or VITS voices."
+            )
 
         if media_file is None:
             media_file = (
@@ -523,13 +529,6 @@ class SoniTranslate(SoniTrCache):
             wrn_lang = (
                 "Make sure to select a 'TTS Speaker' suitable for"
                 " the translation language to avoid errors with the TTS."
-            )
-            warn_disp(wrn_lang, is_gui)
-
-        if "_XTTS_" in tts_voice00 and voice_imitation:
-            wrn_lang = (
-                "When you select XTTS, it is advisable "
-                "to disable Voice Imitation."
             )
             warn_disp(wrn_lang, is_gui)
 
@@ -947,7 +946,6 @@ class SoniTranslate(SoniTrCache):
             tts_voice09,
             tts_voice10,
             tts_voice11,
-            dereverb_automatic_xtts
         ], {
             "sub_file": self.sub_file
         }):
@@ -968,7 +966,6 @@ class SoniTranslate(SoniTrCache):
                 tts_voice09,
                 tts_voice10,
                 tts_voice11,
-                dereverb_automatic_xtts,
             )
 
         if not self.task_in_cache("acc_and_vc", [
@@ -1259,7 +1256,7 @@ class SoniTranslate(SoniTrCache):
         directory_input="",  # doc path
         origin_language="English (en)",
         target_language="English (en)",
-        tts_voice00="en-US-EmmaMultilingualNeural-Female",
+        tts_voice00="en-US-GuyNeural-Male",
         name_final_file="",
         translate_process="google_translator",
         output_type="audio",
@@ -1530,6 +1527,14 @@ def create_gui(theme, logs_in_gui=False):
                     )
                     gr.Markdown(lg_conf["tts_select"])
 
+                    tts_engine = gr.Dropdown(
+                        TTS_ENGINES,
+                        value="All",
+                        label=lg_conf["tts_engine_label"],
+                        info=lg_conf["tts_engine_info"],
+                        interactive=True,
+                    )
+
                     def submit(value):
                         visibility_dict = {
                             f"tts_voice{i:02d}": gr.update(visible=i < value)
@@ -1539,84 +1544,84 @@ def create_gui(theme, logs_in_gui=False):
 
                     tts_voice00 = gr.Dropdown(
                         SoniTr.tts_info.tts_list(),
-                        value="en-US-EmmaMultilingualNeural-Female",
+                        value="en-US-GuyNeural-Male",
                         label=lg_conf["sk1"],
                         visible=True,
                         interactive=True,
                     )
                     tts_voice01 = gr.Dropdown(
                         SoniTr.tts_info.tts_list(),
-                        value="en-US-AndrewMultilingualNeural-Male",
+                        value="en-US-GuyNeural-Male",
                         label=lg_conf["sk2"],
                         visible=True,
                         interactive=True,
                     )
                     tts_voice02 = gr.Dropdown(
                         SoniTr.tts_info.tts_list(),
-                        value="en-US-AvaMultilingualNeural-Female",
+                        value="en-US-GuyNeural-Male",
                         label=lg_conf["sk3"],
                         visible=False,
                         interactive=True,
                     )
                     tts_voice03 = gr.Dropdown(
                         SoniTr.tts_info.tts_list(),
-                        value="en-US-BrianMultilingualNeural-Male",
+                        value="en-US-GuyNeural-Male",
                         label=lg_conf["sk4"],
                         visible=False,
                         interactive=True,
                     )
                     tts_voice04 = gr.Dropdown(
                         SoniTr.tts_info.tts_list(),
-                        value="de-DE-SeraphinaMultilingualNeural-Female",
+                        value="en-US-GuyNeural-Male",
                         label=lg_conf["sk4"],
                         visible=False,
                         interactive=True,
                     )
                     tts_voice05 = gr.Dropdown(
                         SoniTr.tts_info.tts_list(),
-                        value="de-DE-FlorianMultilingualNeural-Male",
+                        value="en-US-GuyNeural-Male",
                         label=lg_conf["sk6"],
                         visible=False,
                         interactive=True,
                     )
                     tts_voice06 = gr.Dropdown(
                         SoniTr.tts_info.tts_list(),
-                        value="fr-FR-VivienneMultilingualNeural-Female",
+                        value="en-US-GuyNeural-Male",
                         label=lg_conf["sk7"],
                         visible=False,
                         interactive=True,
                     )
                     tts_voice07 = gr.Dropdown(
                         SoniTr.tts_info.tts_list(),
-                        value="fr-FR-RemyMultilingualNeural-Male",
+                        value="en-US-GuyNeural-Male",
                         label=lg_conf["sk8"],
                         visible=False,
                         interactive=True,
                     )
                     tts_voice08 = gr.Dropdown(
                         SoniTr.tts_info.tts_list(),
-                        value="en-US-EmmaMultilingualNeural-Female",
+                        value="en-US-GuyNeural-Male",
                         label=lg_conf["sk9"],
                         visible=False,
                         interactive=True,
                     )
                     tts_voice09 = gr.Dropdown(
                         SoniTr.tts_info.tts_list(),
-                        value="en-US-AndrewMultilingualNeural-Male",
+                        value="en-US-GuyNeural-Male",
                         label=lg_conf["sk10"],
                         visible=False,
                         interactive=True,
                     )
                     tts_voice10 = gr.Dropdown(
                         SoniTr.tts_info.tts_list(),
-                        value="en-US-EmmaMultilingualNeural-Female",
+                        value="en-US-GuyNeural-Male",
                         label=lg_conf["sk11"],
                         visible=False,
                         interactive=True,
                     )
                     tts_voice11 = gr.Dropdown(
                         SoniTr.tts_info.tts_list(),
-                        value="en-US-AndrewMultilingualNeural-Male",
+                        value="en-US-GuyNeural-Male",
                         label=lg_conf["sk12"],
                         visible=False,
                         interactive=True,
@@ -1624,6 +1629,31 @@ def create_gui(theme, logs_in_gui=False):
                     max_speakers.change(
                         submit,
                         max_speakers,
+                        [
+                            tts_voice00,
+                            tts_voice01,
+                            tts_voice02,
+                            tts_voice03,
+                            tts_voice04,
+                            tts_voice05,
+                            tts_voice06,
+                            tts_voice07,
+                            tts_voice08,
+                            tts_voice09,
+                            tts_voice10,
+                            tts_voice11,
+                        ],
+                    )
+
+                    def update_voices_by_engine(engine):
+                        voices = SoniTr.tts_info.tts_list_by_engine(engine)
+                        return [
+                            gr.update(choices=voices) for _ in range(MAX_TTS)
+                        ]
+
+                    tts_engine.change(
+                        update_voices_by_engine,
+                        tts_engine,
                         [
                             tts_voice00,
                             tts_voice01,
@@ -1654,8 +1684,6 @@ def create_gui(theme, logs_in_gui=False):
                             openvoice_models = ["openvoice", "openvoice_v2"]
                             voice_imitation_method_options = (
                                 ["freevc"] + openvoice_models
-                                if SoniTr.tts_info.xtts_enabled
-                                else openvoice_models
                             )
                             voice_imitation_method_gui = gr.Dropdown(
                                 voice_imitation_method_options,
@@ -1683,56 +1711,6 @@ def create_gui(theme, logs_in_gui=False):
                                 label=lg_conf["vc_remove_label"],
                                 info=lg_conf["vc_remove_info"],
                             )
-
-                    if SoniTr.tts_info.xtts_enabled:
-                        with gr.Column():
-                            with gr.Accordion(
-                                lg_conf["xtts_title"],
-                                open=False,
-                            ):
-                                gr.Markdown(lg_conf["xtts_subtitle"])
-                                wav_speaker_file = gr.File(
-                                    label=lg_conf["xtts_file_label"]
-                                )
-                                wav_speaker_name = gr.Textbox(
-                                    label=lg_conf["xtts_name_label"],
-                                    value="",
-                                    info=lg_conf["xtts_name_info"],
-                                    placeholder="default_name",
-                                    lines=1,
-                                )
-                                wav_speaker_start = gr.Number(
-                                    label="Time audio start",
-                                    value=0,
-                                    visible=False,
-                                )
-                                wav_speaker_end = gr.Number(
-                                    label="Time audio end",
-                                    value=0,
-                                    visible=False,
-                                )
-                                wav_speaker_dir = gr.Textbox(
-                                    label="Directory save",
-                                    value="_XTTS_",
-                                    visible=False,
-                                )
-                                wav_speaker_dereverb = gr.Checkbox(
-                                    True,
-                                    label=lg_conf["xtts_dereverb_label"],
-                                    info=lg_conf["xtts_dereverb_info"]
-                                )
-                                wav_speaker_output = gr.HTML()
-                                create_xtts_wav = gr.Button(
-                                    lg_conf["xtts_button"]
-                                )
-                                gr.Markdown(lg_conf["xtts_footer"])
-                    else:
-                        wav_speaker_dereverb = gr.Checkbox(
-                            False,
-                            label=lg_conf["xtts_dereverb_label"],
-                            info=lg_conf["xtts_dereverb_info"],
-                            visible=False
-                        )
 
                     with gr.Column():
                         with gr.Accordion(
@@ -1994,24 +1972,6 @@ def create_gui(theme, logs_in_gui=False):
 
                     gr.HTML("<hr></h2>")
 
-                    if (
-                        os.getenv("YOUR_HF_TOKEN") is None
-                        or os.getenv("YOUR_HF_TOKEN") == ""
-                    ):
-                        HFKEY = gr.Textbox(
-                            visible=True,
-                            label="HF Token",
-                            info=lg_conf["ht_token_info"],
-                            placeholder=lg_conf["ht_token_ph"],
-                        )
-                    else:
-                        HFKEY = gr.Textbox(
-                            visible=False,
-                            label="HF Token",
-                            info=lg_conf["ht_token_info"],
-                            placeholder=lg_conf["ht_token_ph"],
-                        )
-
                     gr.Examples(
                         examples=[
                             [
@@ -2036,7 +1996,6 @@ def create_gui(theme, logs_in_gui=False):
                             video_input,
                             blink_input,
                             directory_input,
-                            HFKEY,
                             PREVIEW,
                             WHISPER_MODEL_SIZE,
                             batch_size,
@@ -2118,13 +2077,8 @@ def create_gui(theme, logs_in_gui=False):
                             gr.HTML()
 
                             tts_documents = gr.Dropdown(
-                                list(
-                                    filter(
-                                        lambda x: x != "_XTTS_/AUTOMATIC.wav",
-                                        SoniTr.tts_info.tts_list(),
-                                    )
-                                ),
-                                value="en-US-EmmaMultilingualNeural-Female",
+                                SoniTr.tts_info.tts_list(),
+                                value="en-US-GuyNeural-Male",
                                 label="TTS",
                                 visible=True,
                                 interactive=True,
@@ -2446,8 +2400,8 @@ def create_gui(theme, logs_in_gui=False):
                             )
                             with gr.Column():
                                 tts_test = gr.Dropdown(
-                                    sorted(SoniTr.tts_info.list_edge),
-                                    value="en-GB-ThomasNeural-Male",
+                                    SoniTr.tts_info.tts_list(),
+                                    value="en-US-GuyNeural-Male",
                                     label="TTS",
                                     visible=True,
                                     interactive=True,
@@ -2549,54 +2503,6 @@ def create_gui(theme, logs_in_gui=False):
                 logs = gr.Textbox(label=">>>")
                 app.load(read_logs, None, logs, every=1)
 
-        if SoniTr.tts_info.xtts_enabled:
-            # Update tts list
-            def update_tts_list():
-                update_dict = {
-                    f"tts_voice{i:02d}": gr.update(choices=SoniTr.tts_info.tts_list())
-                    for i in range(MAX_TTS)
-                }
-                update_dict["tts_documents"] = gr.update(
-                    choices=list(
-                        filter(
-                            lambda x: x != "_XTTS_/AUTOMATIC.wav",
-                            SoniTr.tts_info.tts_list(),
-                        )
-                    )
-                )
-                return [value for value in update_dict.values()]
-
-            create_xtts_wav.click(
-                create_wav_file_vc,
-                inputs=[
-                    wav_speaker_name,
-                    wav_speaker_file,
-                    wav_speaker_start,
-                    wav_speaker_end,
-                    wav_speaker_dir,
-                    wav_speaker_dereverb,
-                ],
-                outputs=[wav_speaker_output],
-            ).then(
-                update_tts_list,
-                None,
-                [
-                    tts_voice00,
-                    tts_voice01,
-                    tts_voice02,
-                    tts_voice03,
-                    tts_voice04,
-                    tts_voice05,
-                    tts_voice06,
-                    tts_voice07,
-                    tts_voice08,
-                    tts_voice09,
-                    tts_voice10,
-                    tts_voice11,
-                    tts_documents,
-                ],
-            )
-
         # Run translate text
         subs_button.click(
             SoniTr.batch_multilingual_media_conversion,
@@ -2604,7 +2510,6 @@ def create_gui(theme, logs_in_gui=False):
                 video_input,
                 blink_input,
                 directory_input,
-                HFKEY,
                 PREVIEW,
                 WHISPER_MODEL_SIZE,
                 batch_size,
@@ -2649,7 +2554,6 @@ def create_gui(theme, logs_in_gui=False):
                 voice_imitation_vocals_dereverb_gui,
                 voice_imitation_remove_previous_gui,
                 voice_imitation_method_gui,
-                wav_speaker_dereverb,
                 text_segmentation_scale_gui,
                 divide_text_segments_by_gui,
                 soft_subtitles_to_video_gui,
@@ -2671,7 +2575,6 @@ def create_gui(theme, logs_in_gui=False):
                 video_input,
                 blink_input,
                 directory_input,
-                HFKEY,
                 PREVIEW,
                 WHISPER_MODEL_SIZE,
                 batch_size,
@@ -2716,7 +2619,6 @@ def create_gui(theme, logs_in_gui=False):
                 voice_imitation_vocals_dereverb_gui,
                 voice_imitation_remove_previous_gui,
                 voice_imitation_method_gui,
-                wav_speaker_dereverb,
                 text_segmentation_scale_gui,
                 divide_text_segments_by_gui,
                 soft_subtitles_to_video_gui,

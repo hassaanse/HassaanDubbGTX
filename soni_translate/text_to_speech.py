@@ -26,6 +26,93 @@ import logging
 import traceback
 from .logging_setup import logger
 
+# Map of language codes to Facebook MMS TTS model IDs
+LOCAL_MMS_VOICE_MAP = {
+    "en": "facebook/mms-tts-eng",
+    "es": "facebook/mms-tts-spa",
+    "fr": "facebook/mms-tts-fra",
+    "de": "facebook/mms-tts-deu",
+    "it": "facebook/mms-tts-ita",
+    "pt": "facebook/mms-tts-por",
+    "pl": "facebook/mms-tts-pol",
+    "ru": "facebook/mms-tts-rus",
+    "nl": "facebook/mms-tts-nld",
+    "cs": "facebook/mms-tts-ces",
+    "tr": "facebook/mms-tts-tur",
+    "ar": "facebook/mms-tts-ara",
+    "hu": "facebook/mms-tts-hun",
+    "fi": "facebook/mms-tts-fin",
+    "el": "facebook/mms-tts-ell",
+    "uk": "facebook/mms-tts-ukr",
+    "ja": "facebook/mms-tts-jpn",
+    "ko": "facebook/mms-tts-kor",
+    "zh": "facebook/mms-tts-cmn",
+    "hi": "facebook/mms-tts-hin",
+    "vi": "facebook/mms-tts-vie",
+    "sv": "facebook/mms-tts-swe",
+    "no": "facebook/mms-tts-nob",
+    "da": "facebook/mms-tts-dan",
+    "ro": "facebook/mms-tts-ron",
+    "bg": "facebook/mms-tts-bul",
+    "hr": "facebook/mms-tts-hrv",
+    "sk": "facebook/mms-tts-slk",
+    "lt": "facebook/mms-tts-lit",
+    "lv": "facebook/mms-tts-lav",
+    "et": "facebook/mms-tts-est",
+    "sl": "facebook/mms-tts-slv",
+    "ca": "facebook/mms-tts-cat",
+    "bn": "facebook/mms-tts-ben",
+    "te": "facebook/mms-tts-tel",
+    "mr": "facebook/mms-tts-mar",
+    "ta": "facebook/mms-tts-tam",
+    "th": "facebook/mms-tts-tha",
+    "id": "facebook/mms-tts-ind",
+    "ms": "facebook/mms-tts-zsm",
+    "sw": "facebook/mms-tts-swh",
+    "fa": "facebook/mms-tts-ind",
+    "he": "facebook/mms-tts-heb",
+    "ur": "facebook/mms-tts-urd",
+    "si": "facebook/mms-tts-sin",
+    "ne": "facebook/mms-tts-npi",
+    "am": "facebook/mms-tts-amh",
+    "ha": "facebook/mms-tts-hau",
+    "my": "facebook/mms-tts-mya",
+    "af": "facebook/mms-tts-afr",
+    "gl": "facebook/mms-tts-glg",
+    "sw": "facebook/mms-tts-swh",
+    "pa": "facebook/mms-tts-pan",
+    "gu": "facebook/mms-tts-guj",
+    "kn": "facebook/mms-tts-kan",
+    "ml": "facebook/mms-tts-mal",
+    "sq": "facebook/mms-tts-sqi",
+    "mk": "facebook/mms-tts-mkd",
+    "ka": "facebook/mms-tts-kat",
+    "hy": "facebook/mms-tts-hye",
+    "tl": "facebook/mms-tts-tgl",
+    "eu": "facebook/mms-tts-eus",
+    "mn": "facebook/mms-tts-khk",
+    "ps": "facebook/mms-tts-pbt",
+    "kk": "facebook/mms-tts-kaz",
+    "uz": "facebook/mms-tts-uzn",
+    "rw": "facebook/mms-tts-kin",
+    "so": "facebook/mms-tts-som",
+    "mg": "facebook/mms-tts-mlg",
+    "sn": "facebook/mms-tts-sna",
+    "yo": "facebook/mms-tts-yor",
+    "bm": "facebook/mms-tts-bam",
+    "ky": "facebook/mms-tts-kir",
+    "tg": "facebook/mms-tts-tgk",
+    "tk": "facebook/mms-tts-tuk",
+}
+
+
+def _get_local_mms_voice(lang_code):
+    """Get a local Facebook MMS TTS model for the given language code."""
+    if not lang_code:
+        return None
+    code = lang_code.split("|")[0].strip().lower()[:2]
+    return LOCAL_MMS_VOICE_MAP.get(code)
+
 
 class TTS_OperationError(Exception):
     def __init__(self, message="The operation did not complete successfully."):
@@ -46,32 +133,45 @@ def verify_saved_file_and_size(filename):
 def error_handling_in_tts(error, segment, TRANSLATE_AUDIO_TO, filename):
     traceback.print_exc()
     logger.error(f"Error: {str(error)}")
+    sample_rate_aux = 22050
     try:
-        from tempfile import TemporaryFile
+        text = segment["text"].strip()
+        if not text:
+            raise ValueError("Empty text")
 
-        tts = gTTS(segment["text"], lang=fix_code_language(TRANSLATE_AUDIO_TO))
-        # tts.save(filename)
-        f = TemporaryFile()
-        tts.write_to_fp(f)
+        # Try local Facebook MMS VITS fallback
+        try:
+            lang_code = fix_code_language(TRANSLATE_AUDIO_TO)
+            mms_model_id = _get_local_mms_voice(lang_code)
+            if mms_model_id:
+                from transformers import VitsModel, AutoTokenizer
+                model = VitsModel.from_pretrained(mms_model_id)
+                tokenizer = AutoTokenizer.from_pretrained(mms_model_id)
+                inputs = tokenizer(text, return_tensors="pt")
+                with torch.no_grad():
+                    output = model(**inputs).waveform
+                audio_data = output.cpu().numpy().squeeze().astype(np.float32)
+                sample_rate_aux = model.config.sampling_rate
+                write_chunked(
+                    filename, audio_data, sample_rate_aux,
+                    format="ogg", subtype="vorbis"
+                )
+                logger.warning(
+                    'Local MMS VITS used as fallback '
+                    f'rather than TTS: {segment["tts_name"]}'
+                )
+                verify_saved_file_and_size(filename)
+                del model
+                gc.collect()
+                torch.cuda.empty_cache()
+                return
+        except Exception as mms_error:
+            logger.debug(f"MMS VITS fallback failed: {mms_error}")
 
-        # Reset the file pointer to the beginning of the file
-        f.seek(0)
+        raise ValueError("No local TTS fallback available")
 
-        # Read audio data from the TemporaryFile using soundfile
-        audio_data, samplerate = sf.read(f)
-        f.close()  # Close the TemporaryFile
-        write_chunked(
-            filename, audio_data, samplerate, format="ogg", subtype="vorbis"
-        )
-
-        logger.warning(
-            'TTS auxiliary will be utilized '
-            f'rather than TTS: {segment["tts_name"]}'
-        )
-        verify_saved_file_and_size(filename)
-    except Exception as error:
-        logger.critical(f"Error: {str(error)}")
-        sample_rate_aux = 22050
+    except Exception as fallback_error:
+        logger.critical(f"All TTS fallbacks failed: {fallback_error}")
         duration = float(segment["end"]) - float(segment["start"])
         data = np.zeros(int(sample_rate_aux * duration)).astype(np.float32)
         write_chunked(
@@ -386,29 +486,6 @@ def segments_vits_tts(filtered_vits_segments, TRANSLATE_AUDIO_TO):
         torch.cuda.empty_cache()
 
 
-# =====================================
-# Coqui XTTS
-# =====================================
-
-
-def coqui_xtts_voices_list():
-    main_folder = "_XTTS_"
-    pattern_coqui = re.compile(r".+\.(wav|mp3|ogg|m4a)$")
-    pattern_automatic_speaker = re.compile(r"AUTOMATIC_SPEAKER_\d+\.wav$")
-
-    # List only files in the directory matching the pattern but not matching
-    # AUTOMATIC_SPEAKER_00.wav, AUTOMATIC_SPEAKER_01.wav, etc.
-    wav_voices = [
-        "_XTTS_/" + f
-        for f in os.listdir(main_folder)
-        if os.path.isfile(os.path.join(main_folder, f))
-        and pattern_coqui.match(f)
-        and not pattern_automatic_speaker.match(f)
-    ]
-
-    return ["_XTTS_/AUTOMATIC.wav"] + wav_voices
-
-
 def seconds_to_hhmmss_ms(seconds):
     hours = seconds // 3600
     minutes = (seconds % 3600) // 60
@@ -440,7 +517,7 @@ def audio_trimming(audio_path, destination, start, end):
     return output_path
 
 
-def convert_to_xtts_good_sample(audio_path: str = "", destination: str = ""):
+def convert_to_good_sample(audio_path: str = "", destination: str = ""):
     if destination:
         file_directory = destination
     else:
@@ -473,7 +550,7 @@ def create_wav_file_vc(
     audio_wav="",  # path
     start=None,  # trim start
     end=None,  # trim end
-    output_final_path="_XTTS_",
+    output_final_path="processed",
     get_vocals_dereverb=True,
 ):
     sample_name = sample_name if sample_name else "default_name"
@@ -505,7 +582,7 @@ def create_wav_file_vc(
     except Exception as error:
         logger.error(str(error))
 
-    sample = convert_to_xtts_good_sample(audio_segment)
+    sample = convert_to_good_sample(audio_segment)
 
     sample_name = f"{sample_name}.wav"
     sample_rename = rename_file(sample, sample_name)
@@ -518,364 +595,6 @@ def create_wav_file_vc(
         return final_sample
     else:
         raise Exception(f"Error wav: {final_sample}")
-
-
-def create_new_files_for_vc(
-    speakers_coqui,
-    segments_base,
-    dereverb_automatic=True
-):
-    # before function delete automatic delete_previous_automatic
-    output_dir = os.path.join(".", "clean_song_output")  # remove content
-    remove_directory_contents(output_dir)
-
-    for speaker in speakers_coqui:
-        filtered_speaker = [
-            segment
-            for segment in segments_base
-            if segment["speaker"] == speaker
-        ]
-        if len(filtered_speaker) > 4:
-            filtered_speaker = filtered_speaker[1:]
-        if filtered_speaker[0]["tts_name"] == "_XTTS_/AUTOMATIC.wav":
-            name_automatic_wav = f"AUTOMATIC_{speaker}"
-            if os.path.exists(f"_XTTS_/{name_automatic_wav}.wav"):
-                logger.info(f"WAV automatic {speaker} exists")
-                # path_wav = path_automatic_wav
-                pass
-            else:
-                # create wav
-                wav_ok = False
-                for seg in filtered_speaker:
-                    duration = float(seg["end"]) - float(seg["start"])
-                    if duration > 7.0 and duration < 12.0:
-                        logger.info(
-                            f'Processing segment: {seg["start"]}, {seg["end"]}, {seg["speaker"]}, {duration}, {seg["text"]}'
-                        )
-                        create_wav_file_vc(
-                            sample_name=name_automatic_wav,
-                            audio_wav="audio.wav",
-                            start=(float(seg["start"]) + 1.0),
-                            end=(float(seg["end"]) - 1.0),
-                            get_vocals_dereverb=dereverb_automatic,
-                        )
-                        wav_ok = True
-                        break
-
-                if not wav_ok:
-                    logger.info("Taking the first segment")
-                    seg = filtered_speaker[0]
-                    logger.info(
-                        f'Processing segment: {seg["start"]}, {seg["end"]}, {seg["speaker"]}, {seg["text"]}'
-                    )
-                    max_duration = float(seg["end"]) - float(seg["start"])
-                    max_duration = max(2.0, min(max_duration, 9.0))
-
-                    create_wav_file_vc(
-                        sample_name=name_automatic_wav,
-                        audio_wav="audio.wav",
-                        start=(float(seg["start"])),
-                        end=(float(seg["start"]) + max_duration),
-                        get_vocals_dereverb=dereverb_automatic,
-                    )
-
-
-def segments_coqui_tts(
-    filtered_coqui_segments,
-    TRANSLATE_AUDIO_TO,
-    model_id_coqui="tts_models/multilingual/multi-dataset/xtts_v2",
-    speakers_coqui=None,
-    delete_previous_automatic=True,
-    dereverb_automatic=True,
-    emotion=None,
-):
-    """XTTS
-    Install:
-    pip install -q TTS==0.21.1
-    pip install -q numpy==1.23.5
-
-    Notes:
-    - tts_name is the wav|mp3|ogg|m4a file for VC
-    """
-    from TTS.api import TTS
-
-    TRANSLATE_AUDIO_TO = fix_code_language(TRANSLATE_AUDIO_TO, syntax="coqui")
-    supported_lang_coqui = [
-        "zh-cn",
-        "en",
-        "fr",
-        "de",
-        "it",
-        "pt",
-        "pl",
-        "tr",
-        "ru",
-        "nl",
-        "cs",
-        "ar",
-        "es",
-        "hu",
-        "ko",
-        "ja",
-    ]
-    if TRANSLATE_AUDIO_TO not in supported_lang_coqui:
-        raise TTS_OperationError(
-            f"'{TRANSLATE_AUDIO_TO}' is not a supported language for Coqui XTTS"
-        )
-    # Emotion and speed can only be used with Coqui Studio models. discontinued
-    # emotions = ["Neutral", "Happy", "Sad", "Angry", "Dull"]
-
-    if delete_previous_automatic:
-        for spk in speakers_coqui:
-            remove_files(f"_XTTS_/AUTOMATIC_{spk}.wav")
-
-    directory_audios_vc = "_XTTS_"
-    create_directories(directory_audios_vc)
-    create_new_files_for_vc(
-        speakers_coqui,
-        filtered_coqui_segments["segments"],
-        dereverb_automatic,
-    )
-
-    # Init TTS
-    device = os.environ.get("SONITR_DEVICE")
-    model = TTS(model_id_coqui).to(device)
-    sampling_rate = 24000
-
-    # filtered_segments = filtered_coqui_segments['segments']
-    # Sorting the segments by 'tts_name'
-    # sorted_segments = sorted(filtered_segments, key=lambda x: x['tts_name'])
-    # logger.debug(sorted_segments)
-
-    for segment in tqdm(filtered_coqui_segments["segments"]):
-        speaker = segment["speaker"]
-        text = segment["text"]
-        start = segment["start"]
-        tts_name = segment["tts_name"]
-        if tts_name == "_XTTS_/AUTOMATIC.wav":
-            tts_name = f"_XTTS_/AUTOMATIC_{speaker}.wav"
-
-        # make the tts audio
-        filename = f"audio/{start}.ogg"
-        logger.info(f"{text} >> {filename}")
-        try:
-            # Infer
-            wav = model.tts(
-                text=text, speaker_wav=tts_name, language=TRANSLATE_AUDIO_TO
-            )
-            data_tts = pad_array(
-                wav,
-                sampling_rate,
-            )
-            # Save file
-            write_chunked(
-                file=filename,
-                samplerate=sampling_rate,
-                data=data_tts,
-                format="ogg",
-                subtype="vorbis",
-            )
-            verify_saved_file_and_size(filename)
-        except Exception as error:
-            error_handling_in_tts(error, segment, TRANSLATE_AUDIO_TO, filename)
-        gc.collect()
-        torch.cuda.empty_cache()
-    try:
-        del model
-        gc.collect()
-        torch.cuda.empty_cache()
-    except Exception as error:
-        logger.error(str(error))
-        gc.collect()
-        torch.cuda.empty_cache()
-
-
-# =====================================
-# PIPER TTS
-# =====================================
-
-
-def piper_tts_voices_list():
-    file_path = download_manager(
-        url="https://huggingface.co/rhasspy/piper-voices/resolve/main/voices.json",
-        path="./PIPER_MODELS",
-    )
-
-    with open(file_path, "r", encoding="utf8") as file:
-        data = json.load(file)
-    piper_id_models = [key + " VITS-onnx" for key in data.keys()]
-
-    return piper_id_models
-
-
-def replace_text_in_json(file_path, key_to_replace, new_text, condition=None):
-    # Read the JSON file
-    with open(file_path, "r", encoding="utf-8") as file:
-        data = json.load(file)
-
-    # Modify the specified key's value with the new text
-    if key_to_replace in data:
-        if condition:
-            value_condition = condition
-        else:
-            value_condition = data[key_to_replace]
-
-        if data[key_to_replace] == value_condition:
-            data[key_to_replace] = new_text
-
-    # Write the modified content back to the JSON file
-    with open(file_path, "w") as file:
-        json.dump(
-            data, file, indent=2
-        )  # Write the modified data back to the file with indentation for readability
-
-
-def load_piper_model(
-    model: str,
-    data_dir: list,
-    download_dir: str = "",
-    update_voices: bool = False,
-):
-    from piper import PiperVoice
-    from piper.download import ensure_voice_exists, find_voice, get_voices
-
-    try:
-        import onnxruntime as rt
-
-        if rt.get_device() == "GPU" and os.environ.get("SONITR_DEVICE") == "cuda":
-            logger.debug("onnxruntime device > GPU")
-            cuda = True
-        else:
-            logger.info(
-                "onnxruntime device > CPU"
-            )  # try pip install onnxruntime-gpu
-            cuda = False
-    except Exception as error:
-        raise TTS_OperationError(f"onnxruntime error: {str(error)}")
-
-    # Disable CUDA in Windows
-    if platform.system() == "Windows":
-        logger.info("Employing CPU exclusivity with Piper TTS")
-        cuda = False
-
-    if not download_dir:
-        # Download to first data directory by default
-        download_dir = data_dir[0]
-    else:
-        data_dir = [os.path.join(data_dir[0], download_dir)]
-
-    # Download voice if file doesn't exist
-    model_path = Path(model)
-    if not model_path.exists():
-        # Load voice info
-        voices_info = get_voices(download_dir, update_voices=update_voices)
-
-        # Resolve aliases for backwards compatibility with old voice names
-        aliases_info: Dict[str, Any] = {}
-        for voice_info in voices_info.values():
-            for voice_alias in voice_info.get("aliases", []):
-                aliases_info[voice_alias] = {"_is_alias": True, **voice_info}
-
-        voices_info.update(aliases_info)
-        ensure_voice_exists(model, data_dir, download_dir, voices_info)
-        model, config = find_voice(model, data_dir)
-
-        replace_text_in_json(
-            config, "phoneme_type", "espeak", "PhonemeType.ESPEAK"
-        )
-
-    # Load voice
-    voice = PiperVoice.load(model, config_path=config, use_cuda=cuda)
-
-    return voice
-
-
-def synthesize_text_to_audio_np_array(voice, text, synthesize_args):
-    audio_stream = voice.synthesize_stream_raw(text, **synthesize_args)
-
-    # Collect the audio bytes into a single NumPy array
-    audio_data = b""
-    for audio_bytes in audio_stream:
-        audio_data += audio_bytes
-
-    # Ensure correct data type and convert audio bytes to NumPy array
-    audio_np = np.frombuffer(audio_data, dtype=np.int16)
-    return audio_np
-
-
-def segments_vits_onnx_tts(filtered_onnx_vits_segments, TRANSLATE_AUDIO_TO):
-    """
-    Install:
-    pip install -q piper-tts==1.2.0 onnxruntime-gpu # for cuda118
-    """
-
-    data_dir = [
-        str(Path.cwd())
-    ]  # "Data directory to check for downloaded models (default: current directory)"
-    download_dir = "PIPER_MODELS"
-    # model_name = "en_US-lessac-medium" tts_name in a dict like VITS
-    update_voices = True  # "Download latest voices.json during startup",
-
-    synthesize_args = {
-        "speaker_id": None,
-        "length_scale": 1.0,
-        "noise_scale": 0.667,
-        "noise_w": 0.8,
-        "sentence_silence": 0.0,
-    }
-
-    filtered_segments = filtered_onnx_vits_segments["segments"]
-    # Sorting the segments by 'tts_name'
-    sorted_segments = sorted(filtered_segments, key=lambda x: x["tts_name"])
-    logger.debug(sorted_segments)
-
-    model_name_key = None
-    for segment in tqdm(sorted_segments):
-        speaker = segment["speaker"] # noqa
-        text = segment["text"]
-        start = segment["start"]
-        tts_name = segment["tts_name"].replace(" VITS-onnx", "")
-
-        if tts_name != model_name_key:
-            model_name_key = tts_name
-            model = load_piper_model(
-                tts_name, data_dir, download_dir, update_voices
-            )
-            sampling_rate = model.config.sample_rate
-
-        # make the tts audio
-        filename = f"audio/{start}.ogg"
-        logger.info(f"{text} >> {filename}")
-        try:
-            # Infer
-            speech_output = synthesize_text_to_audio_np_array(
-                model, text, synthesize_args
-            )
-            data_tts = pad_array(
-                speech_output,  # .cpu().numpy().squeeze().astype(np.float32),
-                sampling_rate,
-            )
-            # Save file
-            write_chunked(
-                file=filename,
-                samplerate=sampling_rate,
-                data=data_tts,
-                format="ogg",
-                subtype="vorbis",
-            )
-            verify_saved_file_and_size(filename)
-        except Exception as error:
-            error_handling_in_tts(error, segment, TRANSLATE_AUDIO_TO, filename)
-        gc.collect()
-        torch.cuda.empty_cache()
-    try:
-        del model
-        gc.collect()
-        torch.cuda.empty_cache()
-    except Exception as error:
-        logger.error(str(error))
-        gc.collect()
-        torch.cuda.empty_cache()
 
 
 # =====================================
@@ -982,7 +701,6 @@ def audio_segmentation_to_voice(
     tts_voice11="",
     dereverb_automatic=True,
     model_id_bark="suno/bark-small",
-    model_id_coqui="tts_models/multilingual/multi-dataset/xtts_v2",
     delete_previous_automatic=True,
 ):
 
@@ -1019,8 +737,6 @@ def audio_segmentation_to_voice(
     pattern_edge = re.compile(r".*-(Male|Female)$")
     pattern_bark = re.compile(r".* BARK$")
     pattern_vits = re.compile(r".* VITS$")
-    pattern_coqui = re.compile(r".+\.(wav|mp3|ogg|m4a)$")
-    pattern_vits_onnx = re.compile(r".* VITS-onnx$")
     pattern_openai_tts = re.compile(r".* OpenAI-TTS$")
 
     all_segments = result_diarize["segments"]
@@ -1028,10 +744,6 @@ def audio_segmentation_to_voice(
     speakers_edge = find_spkr(pattern_edge, speaker_to_voice, all_segments)
     speakers_bark = find_spkr(pattern_bark, speaker_to_voice, all_segments)
     speakers_vits = find_spkr(pattern_vits, speaker_to_voice, all_segments)
-    speakers_coqui = find_spkr(pattern_coqui, speaker_to_voice, all_segments)
-    speakers_vits_onnx = find_spkr(
-        pattern_vits_onnx, speaker_to_voice, all_segments
-    )
     speakers_openai_tts = find_spkr(
         pattern_openai_tts, speaker_to_voice, all_segments
     )
@@ -1040,8 +752,6 @@ def audio_segmentation_to_voice(
     filtered_edge = filter_by_speaker(speakers_edge, all_segments)
     filtered_bark = filter_by_speaker(speakers_bark, all_segments)
     filtered_vits = filter_by_speaker(speakers_vits, all_segments)
-    filtered_coqui = filter_by_speaker(speakers_coqui, all_segments)
-    filtered_vits_onnx = filter_by_speaker(speakers_vits_onnx, all_segments)
     filtered_openai_tts = filter_by_speaker(speakers_openai_tts, all_segments)
 
     # Infer
@@ -1056,19 +766,6 @@ def audio_segmentation_to_voice(
     if filtered_vits["segments"]:
         logger.info(f"VITS TTS: {speakers_vits}")
         segments_vits_tts(filtered_vits, TRANSLATE_AUDIO_TO)  # wav
-    if filtered_coqui["segments"]:
-        logger.info(f"Coqui TTS: {speakers_coqui}")
-        segments_coqui_tts(
-            filtered_coqui,
-            TRANSLATE_AUDIO_TO,
-            model_id_coqui,
-            speakers_coqui,
-            delete_previous_automatic,
-            dereverb_automatic,
-        )  # wav
-    if filtered_vits_onnx["segments"]:
-        logger.info(f"PIPER TTS: {speakers_vits_onnx}")
-        segments_vits_onnx_tts(filtered_vits_onnx, TRANSLATE_AUDIO_TO)  # wav
     if filtered_openai_tts["segments"]:
         logger.info(f"OpenAI TTS: {speakers_openai_tts}")
         segments_openai_tts(filtered_openai_tts, TRANSLATE_AUDIO_TO)  # wav
@@ -1078,9 +775,7 @@ def audio_segmentation_to_voice(
         speakers_edge,
         speakers_bark,
         speakers_vits,
-        speakers_coqui,
-        speakers_vits_onnx,
-        speakers_openai_tts
+        speakers_openai_tts,
     ]
 
 
@@ -1097,9 +792,7 @@ def accelerate_segments(
         speakers_edge,
         speakers_bark,
         speakers_vits,
-        speakers_coqui,
-        speakers_vits_onnx,
-        speakers_openai_tts
+        speakers_openai_tts,
     ) = valid_speakers
 
     create_directories(f"{folder_output}/audio/")
@@ -1119,7 +812,7 @@ def accelerate_segments(
         # find name audio
         # if speaker in speakers_edge:
         filename = f"audio/{start}.ogg"
-        # elif speaker in speakers_bark + speakers_vits + speakers_coqui + speakers_vits_onnx:
+        # elif speaker in speakers_bark + speakers_vits:
         #    filename = f"audio/{start}.wav" # wav
 
         # duration
@@ -1291,7 +984,7 @@ def create_wav_vc(
 
                     file_name_tts = f"audio2/audio/{str(seg['start'])}.ogg"
                     # copy_files(file_name_tts, os.path.join(output_dir, dir_name_speaker_tts)
-                    convert_to_xtts_good_sample(
+                    convert_to_good_sample(
                         file_name_tts, dir_path_speaker_tts
                     )
 
@@ -1320,7 +1013,7 @@ def create_wav_vc(
 
             file_name_tts = f"audio2/audio/{str(seg['start'])}.ogg"
             # copy_files(file_name_tts, os.path.join(output_dir, dir_name_speaker_tts)
-            convert_to_xtts_good_sample(file_name_tts, dir_path_speaker_tts)
+            convert_to_good_sample(file_name_tts, dir_path_speaker_tts)
 
     logger.debug(f"Base: {str(path_source_segments)}")
     logger.debug(f"Target: {str(path_target_segments)}")
