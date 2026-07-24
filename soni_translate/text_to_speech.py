@@ -1,7 +1,7 @@
 from gtts import gTTS
 import edge_tts, asyncio, json, glob # noqa
 from tqdm import tqdm
-import librosa, os, re, torch, gc # noqa
+import librosa, os, re, torch, gc, time, random # noqa
 from .language_configuration import fix_code_language
 from .utils import (
     download_manager,
@@ -33,14 +33,34 @@ def verify_saved_file_and_size(filename):
 
 def error_handling_in_tts(error, segment, TRANSLATE_AUDIO_TO, filename):
     logger.error(f"Error: {str(error)}")
-    sample_rate_aux = 22050
-    duration = float(segment["end"]) - float(segment["start"])
-    data = np.zeros(int(sample_rate_aux * duration)).astype(np.float32)
-    write_chunked(
-        filename, data, sample_rate_aux, format="ogg", subtype="vorbis"
-    )
-    logger.error("Audio will be replaced -> [silent audio].")
-    verify_saved_file_and_size(filename)
+    try:
+        lang_code = fix_code_language(TRANSLATE_AUDIO_TO)
+        tts = gTTS(segment["text"], lang=lang_code)
+        temp_mp3 = filename[:-3] + "mp3"
+        tts.save(temp_mp3)
+        data, sample_rate = sf.read(temp_mp3)
+        write_chunked(
+            file=filename,
+            samplerate=sample_rate,
+            data=data,
+            format="ogg",
+            subtype="vorbis",
+        )
+        logger.warning(
+            "TTS auxiliary (gTTS) will be utilized "
+            f'instead of: {segment["tts_name"]}'
+        )
+        verify_saved_file_and_size(filename)
+    except Exception as error_gtts:
+        logger.error(f"gTTS fallback also failed: {str(error_gtts)}")
+        sample_rate_aux = 22050
+        duration = float(segment["end"]) - float(segment["start"])
+        data = np.zeros(int(sample_rate_aux * duration)).astype(np.float32)
+        write_chunked(
+            filename, data, sample_rate_aux, format="ogg", subtype="vorbis"
+        )
+        logger.error("Audio will be replaced -> [silent audio].")
+        verify_saved_file_and_size(filename)
 
 
 def pad_array(array, sr):
@@ -113,7 +133,29 @@ def resolve_edge_tts_voice(tts_name):
     return "-".join(tts_name.split("-")[:-1])
 
 
+def get_alt_edge_tts_voices(tts_name):
+    """Get alternative Edge TTS voices for the same language."""
+    voice = resolve_edge_tts_voice(tts_name)
+    lang_prefix = voice.split("-")[0]
+    try:
+        tts_voice_list = asyncio.new_event_loop().run_until_complete(
+            edge_tts.list_voices()
+        )
+        alt_voices = [
+            v["ShortName"]
+            for v in tts_voice_list
+            if v["ShortName"].startswith(lang_prefix + "-")
+            and v["ShortName"] != voice
+        ]
+        random.shuffle(alt_voices)
+        return alt_voices
+    except Exception as error:
+        logger.warning(f"Could not fetch alternative voices: {error}")
+        return []
+
+
 def segments_egde_tts(filtered_edge_segments, TRANSLATE_AUDIO_TO, is_gui):
+    max_retries = 3
     for segment in tqdm(filtered_edge_segments["segments"]):
         speaker = segment["speaker"] # noqa
         text = segment["text"]
@@ -125,29 +167,55 @@ def segments_egde_tts(filtered_edge_segments, TRANSLATE_AUDIO_TO, is_gui):
         temp_file = filename[:-3] + "mp3"
 
         logger.info(f"{text} >> {filename}")
-        try:
-            voice = resolve_edge_tts_voice(tts_name)
-            asyncio.run(
-                edge_tts.Communicate(text, voice).save(temp_file)
-            )
-            verify_saved_file_and_size(temp_file)
 
-            data, sample_rate = sf.read(temp_file)
-            data = pad_array(data, sample_rate)
-            # os.remove(temp_file)
+        voice = resolve_edge_tts_voice(tts_name)
+        alt_voices = []
+        success = False
+        last_error = None
 
-            # Save file
-            write_chunked(
-                file=filename,
-                samplerate=sample_rate,
-                data=data,
-                format="ogg",
-                subtype="vorbis",
-            )
-            verify_saved_file_and_size(filename)
+        for attempt in range(max_retries):
+            try:
+                asyncio.run(
+                    edge_tts.Communicate(text, voice).save(temp_file)
+                )
+                verify_saved_file_and_size(temp_file)
 
-        except Exception as error:
-            error_handling_in_tts(error, segment, TRANSLATE_AUDIO_TO, filename)
+                data, sample_rate = sf.read(temp_file)
+                data = pad_array(data, sample_rate)
+
+                # Save file
+                write_chunked(
+                    file=filename,
+                    samplerate=sample_rate,
+                    data=data,
+                    format="ogg",
+                    subtype="vorbis",
+                )
+                verify_saved_file_and_size(filename)
+                success = True
+                break
+
+            except Exception as error:
+                last_error = error
+                if attempt < max_retries - 1:
+                    if not alt_voices:
+                        alt_voices = get_alt_edge_tts_voices(tts_name)
+                    if alt_voices:
+                        voice = alt_voices.pop(0)
+                        logger.warning(
+                            f"Voice {resolve_edge_tts_voice(tts_name)}"
+                            f" failed, trying alt: {voice}"
+                        )
+                    else:
+                        wait_time = (attempt + 1) * 2
+                        logger.warning(
+                            f"Edge TTS attempt {attempt + 1}/{max_retries}"
+                            f" failed, retrying in {wait_time}s..."
+                        )
+                        time.sleep(wait_time)
+
+        if not success:
+            error_handling_in_tts(last_error, segment, TRANSLATE_AUDIO_TO, filename)
 
 
 # =====================================
