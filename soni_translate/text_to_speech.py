@@ -1,12 +1,8 @@
 from gtts import gTTS
 import edge_tts, asyncio, json, glob # noqa
 from tqdm import tqdm
-import librosa, os, re, torch, gc, subprocess # noqa
-from .language_configuration import (
-    fix_code_language,
-    BARK_VOICES_LIST,
-    VITS_VOICES_LIST,
-)
+import librosa, os, re, torch, gc # noqa
+from .language_configuration import fix_code_language
 from .utils import (
     download_manager,
     create_directories,
@@ -23,162 +19,28 @@ from pathlib import Path
 import soundfile as sf
 import platform
 import logging
-import traceback
 from .logging_setup import logger
-
-# Map of language codes to Facebook MMS TTS model IDs
-LOCAL_MMS_VOICE_MAP = {
-    "en": "facebook/mms-tts-eng",
-    "es": "facebook/mms-tts-spa",
-    "fr": "facebook/mms-tts-fra",
-    "de": "facebook/mms-tts-deu",
-    "it": "facebook/mms-tts-ita",
-    "pt": "facebook/mms-tts-por",
-    "pl": "facebook/mms-tts-pol",
-    "ru": "facebook/mms-tts-rus",
-    "nl": "facebook/mms-tts-nld",
-    "cs": "facebook/mms-tts-ces",
-    "tr": "facebook/mms-tts-tur",
-    "ar": "facebook/mms-tts-ara",
-    "hu": "facebook/mms-tts-hun",
-    "fi": "facebook/mms-tts-fin",
-    "el": "facebook/mms-tts-ell",
-    "uk": "facebook/mms-tts-ukr",
-    "ja": "facebook/mms-tts-jpn",
-    "ko": "facebook/mms-tts-kor",
-    "zh": "facebook/mms-tts-cmn",
-    "hi": "facebook/mms-tts-hin",
-    "vi": "facebook/mms-tts-vie",
-    "sv": "facebook/mms-tts-swe",
-    "no": "facebook/mms-tts-nob",
-    "da": "facebook/mms-tts-dan",
-    "ro": "facebook/mms-tts-ron",
-    "bg": "facebook/mms-tts-bul",
-    "hr": "facebook/mms-tts-hrv",
-    "sk": "facebook/mms-tts-slk",
-    "lt": "facebook/mms-tts-lit",
-    "lv": "facebook/mms-tts-lav",
-    "et": "facebook/mms-tts-est",
-    "sl": "facebook/mms-tts-slv",
-    "ca": "facebook/mms-tts-cat",
-    "bn": "facebook/mms-tts-ben",
-    "te": "facebook/mms-tts-tel",
-    "mr": "facebook/mms-tts-mar",
-    "ta": "facebook/mms-tts-tam",
-    "th": "facebook/mms-tts-tha",
-    "id": "facebook/mms-tts-ind",
-    "ms": "facebook/mms-tts-zsm",
-    "sw": "facebook/mms-tts-swh",
-    "fa": "facebook/mms-tts-ind",
-    "he": "facebook/mms-tts-heb",
-    "ur": "facebook/mms-tts-urd",
-    "si": "facebook/mms-tts-sin",
-    "ne": "facebook/mms-tts-npi",
-    "am": "facebook/mms-tts-amh",
-    "ha": "facebook/mms-tts-hau",
-    "my": "facebook/mms-tts-mya",
-    "af": "facebook/mms-tts-afr",
-    "gl": "facebook/mms-tts-glg",
-    "sw": "facebook/mms-tts-swh",
-    "pa": "facebook/mms-tts-pan",
-    "gu": "facebook/mms-tts-guj",
-    "kn": "facebook/mms-tts-kan",
-    "ml": "facebook/mms-tts-mal",
-    "sq": "facebook/mms-tts-sqi",
-    "mk": "facebook/mms-tts-mkd",
-    "ka": "facebook/mms-tts-kat",
-    "hy": "facebook/mms-tts-hye",
-    "tl": "facebook/mms-tts-tgl",
-    "eu": "facebook/mms-tts-eus",
-    "mn": "facebook/mms-tts-khk",
-    "ps": "facebook/mms-tts-pbt",
-    "kk": "facebook/mms-tts-kaz",
-    "uz": "facebook/mms-tts-uzn",
-    "rw": "facebook/mms-tts-kin",
-    "so": "facebook/mms-tts-som",
-    "mg": "facebook/mms-tts-mlg",
-    "sn": "facebook/mms-tts-sna",
-    "yo": "facebook/mms-tts-yor",
-    "bm": "facebook/mms-tts-bam",
-    "ky": "facebook/mms-tts-kir",
-    "tg": "facebook/mms-tts-tgk",
-    "tk": "facebook/mms-tts-tuk",
-}
-
-
-def _get_local_mms_voice(lang_code):
-    """Get a local Facebook MMS TTS model for the given language code."""
-    if not lang_code:
-        return None
-    code = lang_code.split("|")[0].strip().lower()[:2]
-    return LOCAL_MMS_VOICE_MAP.get(code)
-
-
-class TTS_OperationError(Exception):
-    def __init__(self, message="The operation did not complete successfully."):
-        self.message = message
-        super().__init__(self.message)
-
 
 def verify_saved_file_and_size(filename):
     if not os.path.exists(filename):
-        raise TTS_OperationError(f"File '{filename}' was not saved.")
+        raise FileNotFoundError(f"File '{filename}' was not saved.")
     if os.path.getsize(filename) == 0:
-        raise TTS_OperationError(
+        raise ValueError(
             f"File '{filename}' has a zero size. "
             "Related to incorrect TTS for the target language"
         )
 
 
 def error_handling_in_tts(error, segment, TRANSLATE_AUDIO_TO, filename):
-    traceback.print_exc()
     logger.error(f"Error: {str(error)}")
     sample_rate_aux = 22050
-    try:
-        text = segment["text"].strip()
-        if not text:
-            raise ValueError("Empty text")
-
-        # Try local Facebook MMS VITS fallback
-        try:
-            lang_code = fix_code_language(TRANSLATE_AUDIO_TO)
-            mms_model_id = _get_local_mms_voice(lang_code)
-            if mms_model_id:
-                from transformers import VitsModel, AutoTokenizer
-                model = VitsModel.from_pretrained(mms_model_id)
-                tokenizer = AutoTokenizer.from_pretrained(mms_model_id)
-                inputs = tokenizer(text, return_tensors="pt")
-                with torch.no_grad():
-                    output = model(**inputs).waveform
-                audio_data = output.cpu().numpy().squeeze().astype(np.float32)
-                sample_rate_aux = model.config.sampling_rate
-                write_chunked(
-                    filename, audio_data, sample_rate_aux,
-                    format="ogg", subtype="vorbis"
-                )
-                logger.warning(
-                    'Local MMS VITS used as fallback '
-                    f'rather than TTS: {segment["tts_name"]}'
-                )
-                verify_saved_file_and_size(filename)
-                del model
-                gc.collect()
-                torch.cuda.empty_cache()
-                return
-        except Exception as mms_error:
-            logger.debug(f"MMS VITS fallback failed: {mms_error}")
-
-        raise ValueError("No local TTS fallback available")
-
-    except Exception as fallback_error:
-        logger.critical(f"All TTS fallbacks failed: {fallback_error}")
-        duration = float(segment["end"]) - float(segment["start"])
-        data = np.zeros(int(sample_rate_aux * duration)).astype(np.float32)
-        write_chunked(
-            filename, data, sample_rate_aux, format="ogg", subtype="vorbis"
-        )
-        logger.error("Audio will be replaced -> [silent audio].")
-        verify_saved_file_and_size(filename)
+    duration = float(segment["end"]) - float(segment["start"])
+    data = np.zeros(int(sample_rate_aux * duration)).astype(np.float32)
+    write_chunked(
+        filename, data, sample_rate_aux, format="ogg", subtype="vorbis"
+    )
+    logger.error("Audio will be replaced -> [silent audio].")
+    verify_saved_file_and_size(filename)
 
 
 def pad_array(array, sr):
@@ -211,45 +73,44 @@ def pad_array(array, sr):
 # =====================================
 
 
+# Urdu voices mapped as Hindi-compatible
+URDU_TO_HINDI_MAP = {
+    "hi-IN-GulNeural-Female": "ur-IN-GulNeural",
+    "hi-IN-SalmanNeural-Male": "ur-IN-SalmanNeural",
+    "hi-IN-AsadNeural-Male": "ur-PK-AsadNeural",
+    "hi-IN-UzmaNeural-Female": "ur-PK-UzmaNeural",
+}
+
+# gTTS voices (Google cloud TTS)
+GTTS_VOICES = ["Google-TTS-hi-IN"]
+
+
 def edge_tts_voices_list():
     try:
-        completed_process = subprocess.run(
-            ["edge-tts", "--list-voices"], capture_output=True, text=True
-        )
-        lines = completed_process.stdout.strip().split("\n")
-    except Exception as error:
-        logger.debug(str(error))
-        lines = []
-
-    voices = []
-    for line in lines:
-        if line.startswith("Name: "):
-            voice_entry = {}
-            voice_entry["Name"] = line.split(": ")[1]
-        elif line.startswith("Gender: "):
-            voice_entry["Gender"] = line.split(": ")[1]
-            voices.append(voice_entry)
-
-    formatted_voices = [
-        f"{entry['Name']}-{entry['Gender']}" for entry in voices
-    ]
-
-    if not formatted_voices:
-        logger.warning(
-            "The list of Edge TTS voices could not be obtained, "
-            "switching to an alternative method"
-        )
         tts_voice_list = asyncio.new_event_loop().run_until_complete(
             edge_tts.list_voices()
         )
         formatted_voices = sorted(
             [f"{v['ShortName']}-{v['Gender']}" for v in tts_voice_list]
         )
-
-    if not formatted_voices:
-        logger.error("Can't get EDGE TTS - list voices")
-
+        # Add Urdu voices as Hindi-compatible aliases
+        formatted_voices.extend(URDU_TO_HINDI_MAP.keys())
+        formatted_voices = sorted(set(formatted_voices))
+    except Exception as error:
+        logger.error(f"Can't get EDGE TTS voices: {error}")
+        formatted_voices = []
     return formatted_voices
+
+
+def gtts_voices_list():
+    return list(GTTS_VOICES)
+
+
+def resolve_edge_tts_voice(tts_name):
+    """Resolve voice alias to real Edge TTS ShortName."""
+    if tts_name in URDU_TO_HINDI_MAP:
+        return URDU_TO_HINDI_MAP[tts_name]
+    return "-".join(tts_name.split("-")[:-1])
 
 
 def segments_egde_tts(filtered_edge_segments, TRANSLATE_AUDIO_TO, is_gui):
@@ -265,16 +126,10 @@ def segments_egde_tts(filtered_edge_segments, TRANSLATE_AUDIO_TO, is_gui):
 
         logger.info(f"{text} >> {filename}")
         try:
-            if is_gui:
-                asyncio.run(
-                    edge_tts.Communicate(
-                        text, "-".join(tts_name.split("-")[:-1])
-                    ).save(temp_file)
-                )
-            else:
-                # nest_asyncio.apply() if not is_gui else None
-                command = f'edge-tts -t "{text}" -v "{tts_name.replace("-Male", "").replace("-Female", "")}" --write-media "{temp_file}"'
-                run_command(command)
+            voice = resolve_edge_tts_voice(tts_name)
+            asyncio.run(
+                edge_tts.Communicate(text, voice).save(temp_file)
+            )
             verify_saved_file_and_size(temp_file)
 
             data, sample_rate = sf.read(temp_file)
@@ -296,194 +151,44 @@ def segments_egde_tts(filtered_edge_segments, TRANSLATE_AUDIO_TO, is_gui):
 
 
 # =====================================
-# BARK TTS
+# GOOGLE TTS (gTTS)
 # =====================================
 
 
-def segments_bark_tts(
-    filtered_bark_segments, TRANSLATE_AUDIO_TO, model_id_bark="suno/bark-small"
-):
-    from transformers import AutoProcessor, BarkModel
-    from optimum.bettertransformer import BetterTransformer
-
-    device = os.environ.get("SONITR_DEVICE")
-    torch_dtype_env = torch.float16 if device == "cuda" else torch.float32
-
-    # load model bark
-    model = BarkModel.from_pretrained(
-        model_id_bark, torch_dtype=torch_dtype_env
-    ).to(device)
-    model = model.to(device)
-    processor = AutoProcessor.from_pretrained(
-        model_id_bark, return_tensors="pt"
-    )  # , padding=True
-    if device == "cuda":
-        # convert to bettertransformer
-        model = BetterTransformer.transform(model, keep_original_model=False)
-        # enable CPU offload
-        # model.enable_cpu_offload()
-    sampling_rate = model.generation_config.sample_rate
-
-    # filtered_segments = filtered_bark_segments['segments']
-    # Sorting the segments by 'tts_name'
-    # sorted_segments = sorted(filtered_segments, key=lambda x: x['tts_name'])
-    # logger.debug(sorted_segments)
-
-    for segment in tqdm(filtered_bark_segments["segments"]):
+def segments_gtts(filtered_gtts_segments, TRANSLATE_AUDIO_TO, is_gui):
+    for segment in tqdm(filtered_gtts_segments["segments"]):
         speaker = segment["speaker"] # noqa
         text = segment["text"]
         start = segment["start"]
         tts_name = segment["tts_name"]
 
-        inputs = processor(text, voice_preset=BARK_VOICES_LIST[tts_name]).to(
-            device
-        )
-
-        # make the tts audio
         filename = f"audio/{start}.ogg"
+        temp_file = filename[:-3] + "mp3"
+
         logger.info(f"{text} >> {filename}")
         try:
-            # Infer
-            with torch.inference_mode():
-                speech_output = model.generate(
-                    **inputs,
-                    do_sample=True,
-                    fine_temperature=0.4,
-                    coarse_temperature=0.8,
-                    pad_token_id=processor.tokenizer.pad_token_id,
-                )
-            # Save file
-            data_tts = pad_array(
-                speech_output.cpu().numpy().squeeze().astype(np.float32),
-                sampling_rate,
-            )
+            # Extract language code from voice name (e.g. Google-TTS-hi-IN -> hi)
+            parts = tts_name.split("-")
+            lang_code = parts[2] if len(parts) >= 3 else "hi"
+
+            tts = gTTS(text=text, lang=lang_code)
+            tts.save(temp_file)
+            verify_saved_file_and_size(temp_file)
+
+            data, sample_rate = sf.read(temp_file)
+            data = pad_array(data, sample_rate)
+
             write_chunked(
                 file=filename,
-                samplerate=sampling_rate,
-                data=data_tts,
+                samplerate=sample_rate,
+                data=data,
                 format="ogg",
                 subtype="vorbis",
             )
             verify_saved_file_and_size(filename)
+
         except Exception as error:
             error_handling_in_tts(error, segment, TRANSLATE_AUDIO_TO, filename)
-        gc.collect()
-        torch.cuda.empty_cache()
-    try:
-        del processor
-        del model
-        gc.collect()
-        torch.cuda.empty_cache()
-    except Exception as error:
-        logger.error(str(error))
-        gc.collect()
-        torch.cuda.empty_cache()
-
-
-# =====================================
-# VITS TTS
-# =====================================
-
-
-def uromanize(input_string):
-    """Convert non-Roman strings to Roman using the `uroman` perl package."""
-    # script_path = os.path.join(uroman_path, "bin", "uroman.pl")
-
-    if not os.path.exists("./uroman"):
-        logger.info(
-            "Clonning repository uroman https://github.com/isi-nlp/uroman.git"
-            " for romanize the text"
-        )
-        process = subprocess.Popen(
-            ["git", "clone", "https://github.com/isi-nlp/uroman.git"],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-        )
-        stdout, stderr = process.communicate()
-    script_path = os.path.join("./uroman", "uroman", "uroman.pl")
-
-    command = ["perl", script_path]
-
-    process = subprocess.Popen(
-        command,
-        stdin=subprocess.PIPE,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-    )
-    # Execute the perl command
-    stdout, stderr = process.communicate(input=input_string.encode())
-
-    if process.returncode != 0:
-        raise ValueError(f"Error {process.returncode}: {stderr.decode()}")
-
-    # Return the output as a string and skip the new-line character at the end
-    return stdout.decode()[:-1]
-
-
-def segments_vits_tts(filtered_vits_segments, TRANSLATE_AUDIO_TO):
-    from transformers import VitsModel, AutoTokenizer
-
-    filtered_segments = filtered_vits_segments["segments"]
-    # Sorting the segments by 'tts_name'
-    sorted_segments = sorted(filtered_segments, key=lambda x: x["tts_name"])
-    logger.debug(sorted_segments)
-
-    model_name_key = None
-    for segment in tqdm(sorted_segments):
-        speaker = segment["speaker"] # noqa
-        text = segment["text"]
-        start = segment["start"]
-        tts_name = segment["tts_name"]
-
-        if tts_name != model_name_key:
-            model_name_key = tts_name
-            model = VitsModel.from_pretrained(VITS_VOICES_LIST[tts_name])
-            tokenizer = AutoTokenizer.from_pretrained(
-                VITS_VOICES_LIST[tts_name]
-            )
-            sampling_rate = model.config.sampling_rate
-
-        if tokenizer.is_uroman:
-            romanize_text = uromanize(text)
-            logger.debug(f"Romanize text: {romanize_text}")
-            inputs = tokenizer(romanize_text, return_tensors="pt")
-        else:
-            inputs = tokenizer(text, return_tensors="pt")
-
-        # make the tts audio
-        filename = f"audio/{start}.ogg"
-        logger.info(f"{text} >> {filename}")
-        try:
-            # Infer
-            with torch.no_grad():
-                speech_output = model(**inputs).waveform
-
-            data_tts = pad_array(
-                speech_output.cpu().numpy().squeeze().astype(np.float32),
-                sampling_rate,
-            )
-            # Save file
-            write_chunked(
-                file=filename,
-                samplerate=sampling_rate,
-                data=data_tts,
-                format="ogg",
-                subtype="vorbis",
-            )
-            verify_saved_file_and_size(filename)
-        except Exception as error:
-            error_handling_in_tts(error, segment, TRANSLATE_AUDIO_TO, filename)
-        gc.collect()
-        torch.cuda.empty_cache()
-    try:
-        del tokenizer
-        del model
-        gc.collect()
-        torch.cuda.empty_cache()
-    except Exception as error:
-        logger.error(str(error))
-        gc.collect()
-        torch.cuda.empty_cache()
 
 
 def seconds_to_hhmmss_ms(seconds):
@@ -598,67 +303,6 @@ def create_wav_file_vc(
 
 
 # =====================================
-# CLOSEAI TTS
-# =====================================
-
-
-def segments_openai_tts(
-    filtered_openai_tts_segments, TRANSLATE_AUDIO_TO
-):
-    from openai import OpenAI
-
-    client = OpenAI()
-    sampling_rate = 24000
-
-    # filtered_segments = filtered_openai_tts_segments['segments']
-    # Sorting the segments by 'tts_name'
-    # sorted_segments = sorted(filtered_segments, key=lambda x: x['tts_name'])
-
-    for segment in tqdm(filtered_openai_tts_segments["segments"]):
-        speaker = segment["speaker"] # noqa
-        text = segment["text"].strip()
-        start = segment["start"]
-        tts_name = segment["tts_name"]
-
-        # make the tts audio
-        filename = f"audio/{start}.ogg"
-        logger.info(f"{text} >> {filename}")
-
-        try:
-            # Request
-            response = client.audio.speech.create(
-                model="tts-1-hd" if "HD" in tts_name else "tts-1",
-                voice=tts_name.split()[0][1:],
-                response_format="wav",
-                input=text
-            )
-
-            audio_bytes = b''
-            for data in response.iter_bytes(chunk_size=4096):
-                audio_bytes += data
-
-            speech_output = np.frombuffer(audio_bytes, dtype=np.int16)
-
-            # Save file
-            data_tts = pad_array(
-                speech_output[240:],
-                sampling_rate,
-            )
-
-            write_chunked(
-                file=filename,
-                samplerate=sampling_rate,
-                data=data_tts,
-                format="ogg",
-                subtype="vorbis",
-            )
-            verify_saved_file_and_size(filename)
-
-        except Exception as error:
-            error_handling_in_tts(error, segment, TRANSLATE_AUDIO_TO, filename)
-
-
-# =====================================
 # Select task TTS
 # =====================================
 
@@ -700,7 +344,6 @@ def audio_segmentation_to_voice(
     tts_voice10="",
     tts_voice11="",
     dereverb_automatic=True,
-    model_id_bark="suno/bark-small",
     delete_previous_automatic=True,
 ):
 
@@ -735,48 +378,28 @@ def audio_segmentation_to_voice(
 
     # Find TTS method
     pattern_edge = re.compile(r".*-(Male|Female)$")
-    pattern_bark = re.compile(r".* BARK$")
-    pattern_vits = re.compile(r".* VITS$")
-    pattern_openai_tts = re.compile(r".* OpenAI-TTS$")
+    pattern_gtts = re.compile(r"^Google-TTS-")
 
     all_segments = result_diarize["segments"]
 
     speakers_edge = find_spkr(pattern_edge, speaker_to_voice, all_segments)
-    speakers_bark = find_spkr(pattern_bark, speaker_to_voice, all_segments)
-    speakers_vits = find_spkr(pattern_vits, speaker_to_voice, all_segments)
-    speakers_openai_tts = find_spkr(
-        pattern_openai_tts, speaker_to_voice, all_segments
-    )
+    speakers_gtts = find_spkr(pattern_gtts, speaker_to_voice, all_segments)
 
     # Filter method in segments
     filtered_edge = filter_by_speaker(speakers_edge, all_segments)
-    filtered_bark = filter_by_speaker(speakers_bark, all_segments)
-    filtered_vits = filter_by_speaker(speakers_vits, all_segments)
-    filtered_openai_tts = filter_by_speaker(speakers_openai_tts, all_segments)
+    filtered_gtts = filter_by_speaker(speakers_gtts, all_segments)
 
     # Infer
     if filtered_edge["segments"]:
         logger.info(f"EDGE TTS: {speakers_edge}")
-        segments_egde_tts(filtered_edge, TRANSLATE_AUDIO_TO, is_gui)  # mp3
-    if filtered_bark["segments"]:
-        logger.info(f"BARK TTS: {speakers_bark}")
-        segments_bark_tts(
-            filtered_bark, TRANSLATE_AUDIO_TO, model_id_bark
-        )  # wav
-    if filtered_vits["segments"]:
-        logger.info(f"VITS TTS: {speakers_vits}")
-        segments_vits_tts(filtered_vits, TRANSLATE_AUDIO_TO)  # wav
-    if filtered_openai_tts["segments"]:
-        logger.info(f"OpenAI TTS: {speakers_openai_tts}")
-        segments_openai_tts(filtered_openai_tts, TRANSLATE_AUDIO_TO)  # wav
+        segments_egde_tts(filtered_edge, TRANSLATE_AUDIO_TO, is_gui)
+
+    if filtered_gtts["segments"]:
+        logger.info(f"Google TTS: {speakers_gtts}")
+        segments_gtts(filtered_gtts, TRANSLATE_AUDIO_TO, is_gui)
 
     [result.pop("tts_name", None) for result in result_diarize["segments"]]
-    return [
-        speakers_edge,
-        speakers_bark,
-        speakers_vits,
-        speakers_openai_tts,
-    ]
+    return [speakers_edge, speakers_gtts]
 
 
 def accelerate_segments(
@@ -788,12 +411,7 @@ def accelerate_segments(
 ):
     logger.info("Apply acceleration")
 
-    (
-        speakers_edge,
-        speakers_bark,
-        speakers_vits,
-        speakers_openai_tts,
-    ) = valid_speakers
+    (speakers_edge, speakers_gtts) = valid_speakers
 
     create_directories(f"{folder_output}/audio/")
     remove_directory_contents(f"{folder_output}/audio/")
@@ -810,10 +428,7 @@ def accelerate_segments(
         speaker = segment["speaker"]
 
         # find name audio
-        # if speaker in speakers_edge:
         filename = f"audio/{start}.ogg"
-        # elif speaker in speakers_bark + speakers_vits:
-        #    filename = f"audio/{start}.wav" # wav
 
         # duration
         duration_true = end - start
@@ -1259,7 +874,7 @@ if __name__ == "__main__":
         TRANSLATE_AUDIO_TO="en",
         max_accelerate_audio=2.1,
         is_gui=True,
-        tts_voice00="en-facebook-mms VITS",
+        tts_voice00="en-US-GuyNeural-Male",
         tts_voice01="en-CA-ClaraNeural-Female",
         tts_voice02="en-GB-ThomasNeural-Male",
         tts_voice03="en-GB-SoniaNeural-Female",

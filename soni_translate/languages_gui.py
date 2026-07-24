@@ -46,9 +46,6 @@ language_data = {
 
         # 🧩 **SoniTranslate supports different TTS (Text-to-Speech) engines, which are:**
         - EDGE-TTS → format `en-AU-WilliamNeural-Male` → Fast and accurate.
-        - FACEBOOK MMS → format `en-facebook-mms VITS` → The voice is more natural; at the moment, it only uses CPU.
-        - BARK → format `en_speaker_0-Male BARK` → Good quality but slow, and it is prone to hallucinations.
-        - OpenAI TTS → format `>alloy OpenAI-TTS` → Multilingual but it needs an OpenAI API key.
 
         ---
 
@@ -227,9 +224,6 @@ language_data = {
 
         # 🧩 **SoniTranslate admite diferentes motores de TTS (Texto a Voz), los cuales son:**
         - EDGE-TTS → formato `en-AU-WilliamNeural-Male` → Rapidos y precisos.
-        - FACEBOOK MMS → formato `en-facebook-mms VITS` → Voz más natural, por el momento solo usa CPU.
-        - BARK → formato `en_speaker_0-Male BARK` → De buena calidad pero lento y propenso a alucinaciones.
-        - OpenAI TTS → formato `>alloy OpenAI-TTS` → Multilingüe pero necesita una OpenAI API key.
 
         ---
 
@@ -408,9 +402,6 @@ language_data = {
 
         # 🧩 **SoniTranslate prend en charge différents moteurs TTS (Text-to-Speech), à savoir :**
         - EDGE-TTS → format `en-AU-WilliamNeural-Male` → Rapide et précis.
-        - FACEBOOK MMS → format `en-facebook-mms VITS` → La voix est plus naturelle ; pour le moment, il utilise uniquement le CPU.
-        - BARK → format `en_speaker_0-Male BARK` → Bonne qualité mais lent, et sujet aux hallucinations.
-        - OpenAI TTS → format `>alloy OpenAI-TTS` → Multilingue mais nécessite une OpenAI API key.
 
         ---
 
@@ -587,9 +578,6 @@ language_data = {
 
         # 🧩 **SoniTranslate unterstützt verschiedene TTS (Text-to-Speech)-Engines, darunter:**
         - EDGE-TTS → Format `en-AU-WilliamNeural-Male` → Schnell und präzise.
-        - FACEBOOK MMS → Format `en-facebook-mms VITS` → Die Stimme ist natürlicher; derzeit nur CPU.
-        - BARK → Format `en_speaker_0-Male BARK` → Gute Qualität, aber langsam und anfällig für Halluzinationen.
-        - OpenAI TTS → Format `>alloy OpenAI-TTS` → Multisprachig, erfordert jedoch einen OpenAI API key
 
         ---
 
@@ -766,9 +754,6 @@ language_data = {
 
         # 🧩 **SoniTranslate supporta diversi motori TTS (Text-to-Speech), tra cui:**
         - EDGE-TTS → formato `en-AU-WilliamNeural-Male` → Veloce e preciso.
-        - FACEBOOK MMS → formato `en-facebook-mms VITS` → La voce è più naturale; al momento utilizza solo la CPU.
-        - BARK → formato `en_speaker_0-Male BARK` → Buona qualità ma lenta e soggetta ad allucinazioni.
-        - OpenAI TTS → formato `>alloy OpenAI-TTS` → Multilingue ma richiede una OpenAI API key.
 
         ---
 
@@ -945,9 +930,6 @@ language_data = {
 
         # 🧩 **SoniTranslateはさまざまなTTS（テキスト読み上げ）エンジンをサポートしています。これらは次のとおりです:**
         - EDGE-TTS → 形式 `en-AU-WilliamNeural-Male` → 速く正確です。
-        - FACEBOOK MMS → 形式 `en-facebook-mms VITS` → 音声がより自然です。現時点ではCPUのみを使用します。
-        - BARK → 形式 `en_speaker_0-Male BARK` → 品質は良好ですが、遅く、幻覚に陥りやすいです。
-        - OpenAI TTS → フォーマット `>alloy OpenAI-TTS` → 多言語対応ですが、OpenAIのAPIキーが必要です
 
         ---
 
@@ -1124,9 +1106,6 @@ language_data = {
 
           # 🧩 **SoniTranslate支持不同的TTS（文本到语音）引擎，包括:**
           - EDGE-TTS → 格式 `en-AU-WilliamNeural-Male` → 快速而准确。
-          - FACEBOOK MMS → 格式 `en-facebook-mms VITS` → 声音更自然；目前仅使用CPU。
-          - BARK → 格式 `en_speaker_0-Male BARK` → 质量良好但速度较慢，易产生幻觉。
-          - OpenAI TTS → 格式 `>alloy OpenAI-TTS` → 多语言但需要 OpenAI API key
   
           ---
 
@@ -1303,9 +1282,6 @@ language_data = {
 
         # 🧩 **SoniTranslate підтримує різні двигуни TTS (текст-у-мову), які є:**
         - EDGE-TTS → формат `en-AU-WilliamNeural-Male` → Швидкий та точний.
-        - FACEBOOK MMS → формат `en-facebook-mms VITS` → Голос більш натуральний; наразі використовується лише ЦП.
-        - BARK → формат `en_speaker_0-Male BARK` → Хороша якість, але повільна, і вона схильна до галюцинацій.
-        - OpenAI TTS → формат `>alloy OpenAI-TTS` → Мультиязычный, але потребує OpenAI API key
 
         ---
 
@@ -1482,9 +1458,6 @@ language_data = {
 
           # 🧩 **يدعم SoniTranslate محركات TTS (نص إلى كلام) مختلفة، وهي:**
           - EDGE-TTS → الصيغة `en-AU-WilliamNeural-Male` → سريع ودقيق.
-          - FACEBOOK MMS → الصيغة `en-facebook-mms VITS` → الصوت أكثر طبيعية؛ في الوقت الحالي، يستخدم فقط وحدة المعالجة المركزية.
-          - BARK → الصيغة `en_speaker_0-Male BARK` → جودة جيدة ولكن بطيء، ويميل إلى التهليل.
-          - OpenAI TTS → الصيغة `>alloy OpenAI-TTS` → متعدد اللغات ولكن يتطلب OpenAI API key
   
           ---
 
@@ -1661,9 +1634,6 @@ language_data = {
 
         # 🧩 **SoniTranslate поддерживает различные движки TTS (текст в речь), которые включают:**
         - EDGE-TTS → формат `en-AU-WilliamNeural-Male` → Быстро и точно.
-        - FACEBOOK MMS → формат `en-facebook-mms VITS` → Голос более естественный; на данный момент используется только процессор.
-        - BARK → формат `en_speaker_0-Male BARK` → Хорошее качество, но медленное, и оно подвержено галлюцинациям.
-        - OpenAI TTS → формат `>alloy OpenAI-TTS` → Многоязычный, но требуется OpenAI API key
 
         ---
 
@@ -1840,9 +1810,6 @@ language_data = {
 
         # 🧩 **SoniTranslate, farklı TTS (Metin-okuma-sesi) motorlarını destekler, bunlar:**
         - EDGE-TTS → biçim `tr-TR-ZeynepNeural-Kadın` → Hızlı ve doğru.
-        - FACEBOOK MMS → biçim `tr-facebook-mms VITS` → Ses daha doğal; şu anda yalnızca CPU kullanıyor.
-        - BARK → biçim `tr_speaker_0-Kadın BARK` → İyi kalite ancak yavaş ve halüsinasyonlara eğilimli.
-        - OpenAI TTS → biçim `>alloy OpenAI-TTS` → Çok dilli ancak bir OpenAI API key gerektirir
 
         ---
 
@@ -2020,9 +1987,6 @@ language_data = {
 
         # 🧩 **SoniTranslate mendukung berbagai mesin TTS (Teks-ke-Suara), yaitu:**
         - EDGE-TTS → format `en-AU-WilliamNeural-Male` → Cepat dan akurat.
-        - FACEBOOK MMS → format `en-facebook-mms VITS` → Suara lebih alami; saat ini, hanya menggunakan CPU.
-        - BARK → format `en_speaker_0-Male BARK` → Kualitas bagus tetapi lambat, dan rentan terhadap halusinasi.
-        - OpenAI TTS → format `>alloy OpenAI-TTS` → Multibahasa tetapi membutuhkan OpenAI API key
 
         ---
 
@@ -2199,9 +2163,6 @@ language_data = {
 
         # 🧩 **SoniTranslate suporta diferentes motores TTS (Texto para Fala), que são:**
         - EDGE-TTS → formato `en-AU-WilliamNeural-Male` → Rápido e preciso.
-        - FACEBOOK MMS → formato `en-facebook-mms VITS` → A voz é mais natural; no momento, usa apenas CPU.
-        - BARK → formato `en_speaker_0-Male BARK` → Boa qualidade, mas lento e propenso a alucinações.
-        - OpenAI TTS → formato `>alloy OpenAI-TTS` → Multilíngue mas requer uma OpenAI API key
 
         ---
 
@@ -2378,9 +2339,6 @@ language_data = {
 
           # 🧩 **SoniTranslate विभिन्न TTS (टेक्स्ट-टू-स्पीच) इंजनों का समर्थन करता है, जो हैं:**
           - EDGE-TTS → प्रारूप `en-AU-WilliamNeural-Male` → तेज़ और सटीक।
-          - FACEBOOK MMS → प्रारूप `en-facebook-mms VITS` → आवाज अधिक प्राकृतिक है; वर्तमान में, यह केवल CPU का उपयोग करता है।
-          - BARK → प्रारूप `en_speaker_0-Male BARK` → अच्छी गुणवत्ता है लेकिन धीमी, और यह हैलुसिनेशन के लिए प्रवृत्त है।
-          - OpenAI TTS → प्रारूप `>alloy OpenAI-TTS` → बहुभाषी लेकिन इसमें एक OpenAI API key की आवश्यकता है
   
           ---
 
@@ -2557,9 +2515,6 @@ language_data = {
 
         # 🧩 **SoniTranslate hỗ trợ các công cụ TTS (Text-to-Speech) khác nhau, bao gồm:**
         - EDGE-TTS → định dạng `en-AU-WilliamNeural-Male` → Nhanh và chính xác.
-        - FACEBOOK MMS → định dạng `en-facebook-mms VITS` → Giọng nói tự nhiên hơn; hiện tại chỉ sử dụng CPU.
-        - BARK → định dạng `en_speaker_0-Male BARK` → Chất lượng tốt nhưng chậm, và dễ bị ảo giác.
-        - OpenAI TTS → định dạng `>alloy OpenAI-TTS` → Đa ngôn ngữ nhưng cần một OpenAI API key
 
         ---
 
@@ -2736,9 +2691,6 @@ language_data = {
 
         # 🧩 **SoniTranslate obsługuje różne silniki TTS (tekst do mowy), które to:**
         - EDGE-TTS → format `en-AU-WilliamNeural-Male` → Szybki i dokładny.
-        - FACEBOOK MMS → format `en-facebook-mms VITS` → Głos jest bardziej naturalny; obecnie wykorzystuje tylko CPU.
-        - BARK → format `en_speaker_0-Male BARK` → Dobra jakość, ale wolne działanie, podatne na halucynacje.
-        - OpenAI TTS → format `>alloy OpenAI-TTS` → Wielojęzyczne, ale wymaga klucza OpenAI API
 
         ---
 
@@ -2915,9 +2867,6 @@ language_data = {
 
         # 🧩 **SoniTranslate stöder olika TTS (Text-to-Speech) motorer, vilka är:**
         - EDGE-TTS → format `en-AU-WilliamNeural-Male` → Snabbt och noggrant.
-        - FACEBOOK MMS → format `en-facebook-mms VITS` → Rösten är mer naturlig; för tillfället använder den endast CPU.
-        - BARK → format `en_speaker_0-Male BARK` → Bra kvalitet men långsam och benägen för hallucinationer.
-        - OpenAI TTS → format `>alloy OpenAI-TTS` → Multispråkigt men kräver en OpenAI API-nyckel
 
         ---
 
@@ -3094,9 +3043,6 @@ language_data = {
 
         # 🧩 **SoniTranslate는 다양한 TTS (텍스트 음성 변환) 엔진을 지원합니다. 이는 다음과 같습니다:**
         - EDGE-TTS → 형식 `en-AU-WilliamNeural-Male` → 빠르고 정확합니다.
-        - FACEBOOK MMS → 형식 `en-facebook-mms VITS` → 음성이 더 자연스럽지만 현재 CPU만 사용됩니다.
-        - BARK → 형식 `en_speaker_0-Male BARK` → 품질은 좋지만 느리고 환각에 취약합니다.
-        - OpenAI TTS → 형식 `>alloy OpenAI-TTS` → 다국어지만 OpenAI API 키가 필요합니다
 
         ---
 
@@ -3273,9 +3219,6 @@ language_data = {
 
         # 🧩 **SoniTranslate विविध TTS (पाठ-टू-स्पीच) इंजिनसाठी समर्थन करते, ज्या म्हणजे:**
         - EDGE-TTS → स्वरूप `en-AU-WilliamNeural-Male` → जलद आणि खात्रीशील.
-        - FACEBOOK MMS → स्वरूप `en-facebook-mms VITS` → ध्वनी अधिक प्राकृतिक आहे; ह्या क्षणी, हे केवळ CPU वापरते.
-        - BARK → स्वरूप `en_speaker_0-Male BARK` → चांगली गुणवत्ता परंतु मंद, आणि हे हल्ल्यांसाठी आदर्श आहे.
-        - OpenAI TTS → स्वरूप `>alloy OpenAI-TTS` → बहुभाषिक आहे पण OpenAI API की आवश्यकता आहे
 
         ---
 
@@ -3450,9 +3393,6 @@ language_data = {
 
         # 🧩 **SoniTranslate, fərqli TTS (Mətnə Səsləndirmə) mühərriklərini dəstəkləyir ki, onlar:**
         - EDGE-TTS → format `en-AU-WilliamNeural-Male` → Sürətli və dəqiqdir.
-        - FACEBOOK MMS → format `en-facebook-mms VITS` → Səsi daha doğaldır; ancaq ancaq CPU istifadə edir.
-        - BARK → format `en_speaker_0-Male BARK` → Yaxşı keyfiyyətli, ancaq yavaş və halüsinasiyalara meyllidir.
-        - OpenAI TTS → format `>alloy OpenAI-TTS` → Çoxdilli, lakin OpenAI API açarı tələb olunur
 
         ---
 
@@ -3630,9 +3570,6 @@ language_data = {
 
         # 🧩 **SoniTranslate از موتورهای مختلف TTS (متن به گفتار) پشتیبانی می‌کند، که شامل:**
         - EDGE-TTS → فرمت `en-AU-WilliamNeural-Male` → سریع و دقیق.
-        - FACEBOOK MMS → فرمت `en-facebook-mms VITS` → صدای طبیعی‌تر؛ در حال حاضر فقط از CPU استفاده می‌کند.
-        - BARK → فرمت `en_speaker_0-Male BARK` → کیفیت خوب ولی کند و مستعد هذیان.
-        - OpenAI TTS → فرمت `>alloy OpenAI-TTS` → چندزبانه اما نیاز به کلید API OpenAI دارد.
 
         ---
 
@@ -3810,9 +3747,6 @@ language_data = {
 
         # 🧩 **SoniTranslate ondersteun verskillende TTS (Teks-na-Spraak) enjins, wat is:**
         - EDGE-TTS → formaat `en-AU-WilliamNeural-Male` → Vinnig en akkuraat.
-        - FACEBOOK MMS → formaat `en-facebook-mms VITS` → Die stem is meer natuurlik; op die oomblik gebruik dit net CPU.
-        - BARK → formaat `en_speaker_0-Male BARK` → Goeie kwaliteit maar stadig, en dit is geneig tot hallusinasies.
-        - OpenAI TTS → formaat `>alloy OpenAI-TTS` → Veeltalig maar dit benodig 'n OpenAI API sleutel.
 
         ---
 

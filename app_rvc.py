@@ -1,5 +1,6 @@
 import sentencepiece  # noqa: F401 - pre-import to avoid race condition with gradio's background thread
 import gradio as gr
+import os
 YOUR_HF_TOKEN = os.getenv("YOUR_HF_TOKEN", "")
 from soni_translate.logging_setup import (
     logger,
@@ -13,6 +14,7 @@ from soni_translate.audio_segments import create_translated_audio
 from soni_translate.text_to_speech import (
     audio_segmentation_to_voice,
     edge_tts_voices_list,
+    gtts_voices_list,
     create_wav_file_vc,
     accelerate_segments,
 )
@@ -37,9 +39,6 @@ from soni_translate.language_configuration import (
     LANGUAGES,
     UNIDIRECTIONAL_L_LIST,
     LANGUAGES_LIST,
-    BARK_VOICES_LIST,
-    VITS_VOICES_LIST,
-    OPENAI_TTS_MODELS,
 )
 from soni_translate.utils import (
     remove_files,
@@ -113,14 +112,6 @@ directories = [
 ]
 
 
-TTS_ENGINES = [
-    "All",
-    "Edge TTS",
-    "Bark TTS",
-    "Facebook MMS VITS",
-    "OpenAI TTS",
-]
-
 
 class TTS_Info:
     def __init__(self):
@@ -128,38 +119,17 @@ class TTS_Info:
             self.list_edge = edge_tts_voices_list()
         except Exception as error:
             logger.warning(
-                f"Edge TTS unavailable (cloud service): {error}. "
-                "Using local TTS engines only."
+                f"Edge TTS unavailable (cloud service): {error}."
             )
             self.list_edge = []
-        self.list_bark = list(BARK_VOICES_LIST.keys())
-        self.list_vits = list(VITS_VOICES_LIST.keys())
         try:
-            self.list_openai_tts = OPENAI_TTS_MODELS
-        except Exception:
-            self.list_openai_tts = []
+            self.list_gtts = gtts_voices_list()
+        except Exception as error:
+            logger.warning(f"gTTS unavailable: {error}.")
+            self.list_gtts = []
 
     def tts_list(self):
-        list_tts = sorted(
-            self.list_edge
-            + self.list_bark
-            + self.list_vits
-            + self.list_openai_tts
-        )
-        return list_tts
-
-    def tts_list_by_engine(self, engine="All"):
-        if engine == "All":
-            return self.tts_list()
-
-        engine_map = {
-            "Edge TTS": self.list_edge,
-            "Bark TTS": self.list_bark,
-            "Facebook MMS VITS": self.list_vits,
-            "OpenAI TTS": self.list_openai_tts,
-        }
-        voices = engine_map.get(engine, [])
-        return sorted(voices)
+        return sorted(self.list_edge + self.list_gtts)
 
 
 def prog_disp(msg, percent, is_gui, progress=None):
@@ -419,7 +389,7 @@ class SoniTranslate(SoniTrCache):
         voice_imitation_max_segments=3,
         voice_imitation_vocals_dereverb=False,
         voice_imitation_remove_previous=True,
-        voice_imitation_method="freevc",
+        voice_imitation_method="openvoice",
         text_segmentation_scale="sentence",
         divide_text_segments_by="",
         soft_subtitles_to_video=True,
@@ -438,26 +408,8 @@ class SoniTranslate(SoniTrCache):
         if (
             "gpt" in translate_process
             or transcriber_model == "OpenAI_API_Whisper"
-            or "OpenAI-TTS" in tts_voice00
         ):
             check_openai_api_key()
-
-        # Warn about cloud TTS usage
-        cloud_tts_voices = []
-        all_tts_voices = [tts_voice00, tts_voice01, tts_voice02, tts_voice03,
-                          tts_voice04, tts_voice05, tts_voice06, tts_voice07,
-                          tts_voice08, tts_voice09, tts_voice10, tts_voice11]
-        for tv in all_tts_voices:
-            if tv and (tv.endswith("-Male") or tv.endswith("-Female")):
-                if tv not in cloud_tts_voices:
-                    cloud_tts_voices.append(tv)
-        if cloud_tts_voices:
-            logger.warning(
-                f"Cloud TTS voices detected: {cloud_tts_voices}. "
-                "These require an internet connection. "
-                "For fully offline use, select "
-                "BARK or VITS voices."
-            )
 
         if media_file is None:
             media_file = (
@@ -1527,14 +1479,6 @@ def create_gui(theme, logs_in_gui=False):
                     )
                     gr.Markdown(lg_conf["tts_select"])
 
-                    tts_engine = gr.Dropdown(
-                        TTS_ENGINES,
-                        value="All",
-                        label=lg_conf["tts_engine_label"],
-                        info=lg_conf["tts_engine_info"],
-                        interactive=True,
-                    )
-
                     def submit(value):
                         visibility_dict = {
                             f"tts_voice{i:02d}": gr.update(visible=i < value)
@@ -1645,31 +1589,6 @@ def create_gui(theme, logs_in_gui=False):
                         ],
                     )
 
-                    def update_voices_by_engine(engine):
-                        voices = SoniTr.tts_info.tts_list_by_engine(engine)
-                        return [
-                            gr.update(choices=voices) for _ in range(MAX_TTS)
-                        ]
-
-                    tts_engine.change(
-                        update_voices_by_engine,
-                        tts_engine,
-                        [
-                            tts_voice00,
-                            tts_voice01,
-                            tts_voice02,
-                            tts_voice03,
-                            tts_voice04,
-                            tts_voice05,
-                            tts_voice06,
-                            tts_voice07,
-                            tts_voice08,
-                            tts_voice09,
-                            tts_voice10,
-                            tts_voice11,
-                        ],
-                    )
-
                     with gr.Column():
                         with gr.Accordion(
                             lg_conf["vc_title"],
@@ -1682,9 +1601,7 @@ def create_gui(theme, logs_in_gui=False):
                                 info=lg_conf["vc_active_info"],
                             )
                             openvoice_models = ["openvoice", "openvoice_v2"]
-                            voice_imitation_method_options = (
-                                ["freevc"] + openvoice_models
-                            )
+                            voice_imitation_method_options = openvoice_models
                             voice_imitation_method_gui = gr.Dropdown(
                                 voice_imitation_method_options,
                                 value=voice_imitation_method_options[0],

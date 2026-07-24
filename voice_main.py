@@ -17,6 +17,12 @@ from lib.audio import load_audio
 import soundfile as sf
 import edge_tts
 import asyncio
+from gtts import gTTS
+from soni_translate.text_to_speech import (
+    URDU_TO_HINDI_MAP,
+    resolve_edge_tts_voice,
+    GTTS_VOICES,
+)
 from soni_translate.utils import (
     remove_directory_contents,
     create_directories,
@@ -475,48 +481,26 @@ class ClassVoices:
                 tts_text = tts_text[:60]
                 logger.warning("DEMO; limit to 60 characters")
 
-        # Try local TTS engines first, fall back to Edge TTS
-        tts_generated = False
-
-        # Try Facebook MMS VITS
-        if "VITS" in tts_voice and not tts_generated:
-            try:
-                from soni_translate.text_to_speech import LOCAL_MMS_VOICE_MAP
-                from transformers import VitsModel, AutoTokenizer
-
-                lang_code = tts_voice[:2].lower()
-                mms_model_id = LOCAL_MMS_VOICE_MAP.get(lang_code)
-                if mms_model_id:
-                    model = VitsModel.from_pretrained(mms_model_id)
-                    tokenizer = AutoTokenizer.from_pretrained(mms_model_id)
-                    inputs = tokenizer(tts_text, return_tensors="pt")
-                    with torch.no_grad():
-                        output = model(**inputs).waveform
-                    audio_data = output.cpu().numpy().squeeze()
-                    sf.write(
-                        tts_file, audio_data,
-                        model.config.sampling_rate
-                    )
-                    tts_generated = True
-                    del model
-                    gc.collect()
-                    torch.cuda.empty_cache()
-                    logger.info(f"MMS VITS test audio generated: {tts_voice}")
-            except Exception as e:
-                logger.debug(f"MMS VITS test failed: {e}")
-
-        # Fallback to Edge TTS (cloud)
-        if not tts_generated:
-            try:
+        # TTS test audio generation
+        try:
+            if tts_voice in GTTS_VOICES or tts_voice.startswith("Google-TTS-"):
+                # gTTS voice
+                parts = tts_voice.split("-")
+                lang_code = parts[2] if len(parts) >= 3 else "hi"
+                tts = gTTS(text=tts_text, lang=lang_code)
+                tts.save(tts_file)
+            else:
+                # Edge TTS voice (including Urdu aliases)
+                voice = resolve_edge_tts_voice(tts_voice)
                 asyncio.run(edge_tts.Communicate(
-                    tts_text, "-".join(tts_voice.split('-')[:-1])
+                    tts_text, voice
                 ).save(tts_file))
-                logger.info(f"Edge TTS test audio generated: {tts_voice}")
-            except Exception as e:
-                raise ValueError(
-                    "No audio was received. Please change the "
-                    f"tts voice for {tts_voice}. Error: {str(e)}"
-                )
+            logger.info(f"TTS test audio generated: {tts_voice}")
+        except Exception as e:
+            raise ValueError(
+                "No audio was received. Please change the "
+                f"tts voice for {tts_voice}. Error: {str(e)}"
+            )
 
         shutil.copy(tts_file, tts_edited)
 
