@@ -427,12 +427,27 @@ def diarize_speech(
             diarize_segments, result
         )
 
+        # Assign nearest-speaker to segments without a speaker
+        known_speaker_segments = [
+            seg for seg in result_diarize["segments"] if "speaker" in seg
+        ]
         for segment in result_diarize["segments"]:
             if "speaker" not in segment:
-                segment["speaker"] = "SPEAKER_00"
+                assigned_speaker = "SPEAKER_00"
+                if known_speaker_segments:
+                    seg_mid = (segment["start"] + segment.get("end", segment["start"])) / 2
+                    nearest = min(
+                        known_speaker_segments,
+                        key=lambda s: min(
+                            abs(seg_mid - s["start"]),
+                            abs(seg_mid - s.get("end", s["start"])),
+                        ),
+                    )
+                    assigned_speaker = nearest["speaker"]
+                segment["speaker"] = assigned_speaker
                 logger.warning(
-                    f"No speaker detected in {segment['start']}. First TTS "
-                    f"will be used for the segment text: {segment['text']} "
+                    f"No speaker detected at {segment['start']:.1f}s, "
+                    f"assigned to nearest: {assigned_speaker} | text: {segment['text']}"
                 )
 
         del diarize_model

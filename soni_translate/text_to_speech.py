@@ -21,6 +21,9 @@ import platform
 import logging
 from .logging_setup import logger
 
+_DEFAULT_EDGE_VOICE = {"en-US-GuyNeural-Male"}
+
+
 def verify_saved_file_and_size(filename):
     if not os.path.exists(filename):
         raise FileNotFoundError(f"File '{filename}' was not saved.")
@@ -104,6 +107,231 @@ URDU_TO_HINDI_MAP = {
 # gTTS voices (Google cloud TTS)
 GTTS_VOICES = ["Google-TTS-hi-IN"]
 
+# OpenVoice profile prefix for virtual voices
+OPENVOICE_PREFIX = "OpenVoice-"
+OPENVOICE_PROFILES_DIR = "openvoice_profiles"
+
+
+def save_openvoice_profile(speaker, se_tensor, speaker_name=None):
+    """Save an OpenVoice speaker embedding to disk for reuse as a virtual TTS voice.
+
+    Parameters:
+        speaker (str): Speaker identifier like "SPEAKER_00"
+        se_tensor (torch.Tensor): Speaker embedding tensor
+        speaker_name (str): Optional human-readable name for the speaker
+    """
+    os.makedirs(OPENVOICE_PROFILES_DIR, exist_ok=True)
+
+    if speaker_name is None:
+        speaker_name = speaker
+
+    safe_name = sanitize_file_name(speaker_name)
+    profile_path = os.path.join(OPENVOICE_PROFILES_DIR, f"{safe_name}.pth")
+    torch.save(se_tensor, profile_path)
+
+    # Save metadata
+    meta_path = os.path.join(OPENVOICE_PROFILES_DIR, f"{safe_name}_meta.json")
+    meta = {
+        "speaker": speaker,
+        "speaker_name": speaker_name,
+        "profile_file": f"{safe_name}.pth",
+    }
+    with open(meta_path, "w", encoding="utf-8") as f:
+        json.dump(meta, f, ensure_ascii=False, indent=2)
+
+    logger.info(f"OpenVoice profile saved: {profile_path}")
+    return profile_path
+
+
+def get_openvoice_voices():
+    """List available OpenVoice profiles as virtual TTS voice options.
+
+    Returns a list of voice names with the OpenVoice prefix,
+    suitable for adding to the TTS voice dropdown.
+    """
+    voices = []
+    if not os.path.exists(OPENVOICE_PROFILES_DIR):
+        return voices
+
+    for filename in sorted(os.listdir(OPENVOICE_PROFILES_DIR)):
+        if filename.endswith("_meta.json"):
+            meta_path = os.path.join(OPENVOICE_PROFILES_DIR, filename)
+            try:
+                with open(meta_path, "r", encoding="utf-8") as f:
+                    meta = json.load(f)
+                speaker_name = meta.get("speaker_name", filename.replace("_meta.json", ""))
+                voice_name = f"{OPENVOICE_PREFIX}{speaker_name}"
+                if voice_name not in voices:
+                    voices.append(voice_name)
+            except Exception as error:
+                logger.warning(f"Failed to load OpenVoice profile meta: {error}")
+
+    return voices
+
+
+def load_openvoice_profile(voice_name):
+    """Load a saved OpenVoice speaker embedding from disk.
+
+    Parameters:
+        voice_name (str): The full voice name with prefix, e.g. "OpenVoice-Speaker 01"
+
+    Returns:
+        torch.Tensor: The speaker embedding, or None if not found.
+    """
+    if not voice_name.startswith(OPENVOICE_PREFIX):
+        return None
+
+    speaker_name = voice_name[len(OPENVOICE_PREFIX):]
+    safe_name = sanitize_file_name(speaker_name)
+    profile_path = os.path.join(OPENVOICE_PROFILES_DIR, f"{safe_name}.pth")
+
+    if not os.path.exists(profile_path):
+        logger.warning(f"OpenVoice profile not found: {profile_path}")
+        return None
+
+    device = os.environ.get("SONITR_DEVICE", "cpu")
+    se = torch.load(profile_path, map_location=device)
+    logger.info(f"Loaded OpenVoice profile: {profile_path}")
+    return se
+
+
+def resolve_openvoice_base_voice(tts_name):
+    """Resolve the base Edge TTS voice for an OpenVoice virtual voice.
+
+    Maps the speaker's language to an appropriate default Edge TTS voice.
+    """
+    default_male = "en-US-GuyNeural"
+    default_female = "en-US-JennyNeural"
+    # Default to a neutral voice; the tone color will be overridden by OpenVoice
+    return default_male
+
+
+def segments_edge_tts_with_openvoice(
+    filtered_segments, TRANSLATE_AUDIO_TO, openvoice_se_map, is_gui
+):
+    """Generate TTS audio using Edge TTS, then apply OpenVoice tone color conversion.
+
+    Parameters:
+        filtered_segments (dict): Segments with OpenVoice voice assignments.
+        TRANSLATE_AUDIO_TO (str): Target language code.
+        openvoice_se_map (dict): Mapping from voice_name to target SE tensor.
+        is_gui (bool): Whether GUI is active.
+    """
+    try:
+        from openvoice.api import ToneColorConverter
+    except ImportError:
+        logger.error("OpenVoice package not installed. Cannot apply tone color conversion.")
+        # Fall back to regular Edge TTS
+        segments_egde_tts(filtered_segments, TRANSLATE_AUDIO_TO, is_gui)
+        return
+
+    # Load the OpenVoice model
+    model_path_openvoice = "./OPENVOICE_MODELS"
+    url_model_openvoice = "https://huggingface.co/myshell-ai/OpenVoice/resolve/main/checkpoints/converter"
+
+    # Try v2 first, then v1
+    model_path = os.path.join(model_path_openvoice, "v2")
+    url_v2 = url_model_openvoice.replace("OpenVoice", "OpenVoiceV2").replace("checkpoints/", "")
+
+    config_url = f"{url_v2}/config.json"
+    checkpoint_url = f"{url_v2}/checkpoint.pth"
+
+    config_path = download_manager(url=config_url, path=model_path)
+    checkpoint_path = download_manager(url=checkpoint_url, path=model_path)
+
+    device = os.environ.get("SONITR_DEVICE")
+    tone_color_converter = ToneColorConverter(config_path, device=device)
+    tone_color_converter.load_ckpt(checkpoint_path)
+
+    encode_message = "@MyShell"
+    max_retries = 3
+
+    for segment in tqdm(filtered_segments["segments"], desc="OpenVoice TTS"):
+        speaker = segment["speaker"]
+        text = segment["text"]
+        start = segment["start"]
+        tts_name = segment["tts_name"]
+        filename = f"audio/{start}.ogg"
+        temp_file = filename[:-3] + "mp3"
+
+        logger.info(f"{text} >> {filename} (OpenVoice)")
+
+        # Step 1: Generate TTS audio with Edge TTS
+        base_voice = resolve_openvoice_base_voice(tts_name)
+        alt_voices = []
+        tts_success = False
+        last_error = None
+
+        for attempt in range(max_retries):
+            try:
+                asyncio.run(
+                    edge_tts.Communicate(text, base_voice).save(temp_file)
+                )
+                verify_saved_file_and_size(temp_file)
+
+                data, sample_rate = sf.read(temp_file)
+                data = pad_array(data, sample_rate)
+                write_chunked(
+                    file=filename,
+                    samplerate=sample_rate,
+                    data=data,
+                    format="ogg",
+                    subtype="vorbis",
+                )
+                verify_saved_file_and_size(filename)
+                tts_success = True
+                break
+            except Exception as error:
+                last_error = error
+                if attempt < max_retries - 1:
+                    if not alt_voices:
+                        alt_voices = get_alt_edge_tts_voices(tts_name)
+                    if alt_voices:
+                        base_voice = alt_voices.pop(0)
+                    else:
+                        time.sleep((attempt + 1) * 2)
+
+        if not tts_success:
+            error_handling_in_tts(last_error, segment, TRANSLATE_AUDIO_TO, filename)
+            continue
+
+        # Step 2: Apply OpenVoice tone color conversion
+        target_se = openvoice_se_map.get(tts_name)
+        if target_se is not None:
+            try:
+                # Extract source SE from the generated TTS audio
+                from openvoice import se_extractor
+
+                source_se = se_extractor.get_se(
+                    filename, tone_color_converter, vad=False
+                )
+
+                tone_color_converter.convert(
+                    audio_src_path=filename,
+                    src_se=source_se,
+                    tgt_se=target_se,
+                    output_path=filename,
+                    message=encode_message,
+                )
+                logger.debug(f"OpenVoice tone color applied for {filename}")
+            except Exception as error:
+                logger.error(f"OpenVoice conversion failed for {filename}: {error}")
+        else:
+            logger.warning(f"No target SE found for voice {tts_name}, using base TTS audio")
+
+    try:
+        del tone_color_converter
+        gc.collect()
+        if device and "cuda" in str(device):
+            torch.cuda.empty_cache()
+    except Exception as error:
+        logger.error(str(error))
+        gc.collect()
+        try:
+            torch.cuda.empty_cache()
+        except Exception:
+            pass
+
 
 def edge_tts_voices_list():
     try:
@@ -152,6 +380,104 @@ def get_alt_edge_tts_voices(tts_name):
     except Exception as error:
         logger.warning(f"Could not fetch alternative voices: {error}")
         return []
+
+
+def auto_select_voices(target_language, speaker_gender_map, tts_voices_list, manual_voice_map=None):
+    """
+    Auto-select gender-appropriate TTS voices for each speaker,
+    while preserving manually assigned voices.
+
+    Parameters:
+        target_language (str): Target language code (e.g., "English (en)")
+        speaker_gender_map (dict): {SPEAKER_00: "Male", SPEAKER_01: "Female", ...}
+        tts_voices_list (list): Full list of available TTS voice names.
+        manual_voice_map (dict): {SPEAKER_00: "en-US-GuyNeural-Male", ...}
+            User-assigned voices to preserve (skip auto-selection for these).
+
+    Returns:
+        dict: {SPEAKER_00: "en-US-GuyNeural-Male", SPEAKER_01: "en-US-JennyNeural-Female", ...}
+    """
+    if manual_voice_map is None:
+        manual_voice_map = {}
+
+    # Extract language code from target_language string like "English (en)"
+    import re
+    lang_match = re.search(r"\((\w{2})\)", target_language)
+    lang_code = lang_match.group(1) if lang_match else "en"
+
+    # Filter out Urdu-to-Hindi alias keys (they look like hi-* but map to ur-*)
+    alias_keys = set(URDU_TO_HINDI_MAP.keys())
+
+    # Build gender-appropriate voice lists for this language
+    male_voices = []
+    female_voices = []
+    for voice in tts_voices_list:
+        if voice in alias_keys:
+            continue
+        if voice.endswith("-Male") and voice.startswith(lang_code + "-"):
+            male_voices.append(voice)
+        elif voice.endswith("-Female") and voice.startswith(lang_code + "-"):
+            female_voices.append(voice)
+
+    # Fallback to English if no voices found for the target language
+    if not male_voices and not female_voices:
+        for voice in tts_voices_list:
+            if voice in alias_keys:
+                continue
+            if voice.endswith("-Male") and voice.startswith("en-"):
+                male_voices.append(voice)
+            elif voice.endswith("-Female") and voice.startswith("en-"):
+                female_voices.append(voice)
+
+    # Default fallback voices
+    default_male = male_voices[0] if male_voices else "en-US-GuyNeural-Male"
+    default_female = female_voices[0] if female_voices else "en-US-JennyNeural-Female"
+
+    # Collect manually assigned voices to exclude from auto-selection pools
+    already_used_voices = set(manual_voice_map.values())
+
+    # Shuffle pools for variety, then assign unique voices per speaker
+    random.shuffle(male_voices)
+    random.shuffle(female_voices)
+
+    voice_map = {}
+    male_idx = 0
+    female_idx = 0
+    for speaker, gender in speaker_gender_map.items():
+        # Preserve manual voice assignment if provided
+        if speaker in manual_voice_map and manual_voice_map[speaker]:
+            voice_map[speaker] = manual_voice_map[speaker]
+            continue
+
+        if gender == "Female":
+            # Find next female voice not already in use
+            assigned = False
+            for _ in range(len(female_voices)):
+                candidate = female_voices[female_idx % len(female_voices)]
+                female_idx += 1
+                if candidate not in already_used_voices:
+                    voice_map[speaker] = candidate
+                    already_used_voices.add(candidate)
+                    assigned = True
+                    break
+            if not assigned:
+                voice_map[speaker] = default_female
+        else:
+            # Find next male voice not already in use
+            assigned = False
+            for _ in range(len(male_voices)):
+                candidate = male_voices[male_idx % len(male_voices)]
+                male_idx += 1
+                if candidate not in already_used_voices:
+                    voice_map[speaker] = candidate
+                    already_used_voices.add(candidate)
+                    assigned = True
+                    break
+            if not assigned:
+                voice_map[speaker] = default_male
+
+    logger.info(f"Voice selection (preserving manual): {voice_map}")
+    return voice_map
 
 
 def segments_egde_tts(filtered_edge_segments, TRANSLATE_AUDIO_TO, is_gui):
@@ -399,47 +725,68 @@ def audio_segmentation_to_voice(
     result_diarize,
     TRANSLATE_AUDIO_TO,
     is_gui,
-    tts_voice00,
-    tts_voice01="",
-    tts_voice02="",
-    tts_voice03="",
-    tts_voice04="",
-    tts_voice05="",
-    tts_voice06="",
-    tts_voice07="",
-    tts_voice08="",
-    tts_voice09="",
-    tts_voice10="",
-    tts_voice11="",
+    tts_voices=None,
     dereverb_automatic=True,
     delete_previous_automatic=True,
+    speaker_gender_map=None,
+    target_language="English (en)",
 ):
+    if tts_voices is None:
+        tts_voices = ["en-US-GuyNeural-Male"]
 
     remove_directory_contents("audio")
 
-    # Mapping speakers to voice variables
-    speaker_to_voice = {
-        "SPEAKER_00": tts_voice00,
-        "SPEAKER_01": tts_voice01,
-        "SPEAKER_02": tts_voice02,
-        "SPEAKER_03": tts_voice03,
-        "SPEAKER_04": tts_voice04,
-        "SPEAKER_05": tts_voice05,
-        "SPEAKER_06": tts_voice06,
-        "SPEAKER_07": tts_voice07,
-        "SPEAKER_08": tts_voice08,
-        "SPEAKER_09": tts_voice09,
-        "SPEAKER_10": tts_voice10,
-        "SPEAKER_11": tts_voice11,
-    }
+    # Build dynamic speaker-to-voice mapping from the voice list
+    speaker_to_voice = {}
+    for i, voice in enumerate(tts_voices):
+        if voice:
+            speaker_to_voice[f"SPEAKER_{i:02d}"] = voice
 
-    # Assign 'SPEAKER_00' to segments without a 'speaker' key
-    for segment in result_diarize["segments"]:
+    # Override voices with gender-matched ones if gender map is provided
+    if speaker_gender_map:
+        try:
+            # Only pass voices the user actually changed (not GUI defaults)
+            # to auto_select_voices so it can assign gender-matched voices
+            # for speakers the user did not explicitly configure.
+            manual_voices = {}
+            for spk, voice in speaker_to_voice.items():
+                if spk in speaker_gender_map and voice not in _DEFAULT_EDGE_VOICE:
+                    manual_voices[spk] = voice
+            auto_voices = auto_select_voices(
+                target_language, speaker_gender_map,
+                edge_tts_voices_list() + gtts_voices_list(),
+                manual_voice_map=manual_voices,
+            )
+            for speaker, voice in auto_voices.items():
+                if speaker in speaker_to_voice:
+                    speaker_to_voice[speaker] = voice
+            logger.info(f"Gender-matched voices applied: {speaker_to_voice}")
+        except Exception as e:
+            logger.warning(f"Auto gender voice selection failed, using manual: {e}")
+
+    # Assign speaker to segments without one using nearest-temporal-speaker
+    # instead of blindly defaulting to SPEAKER_00
+    all_segments = result_diarize["segments"]
+    known_speaker_segments = [
+        seg for seg in all_segments if "speaker" in seg
+    ]
+    for segment in all_segments:
         if "speaker" not in segment:
-            segment["speaker"] = "SPEAKER_00"
+            assigned_speaker = "SPEAKER_00"
+            if known_speaker_segments:
+                seg_mid = (segment["start"] + segment.get("end", segment["start"])) / 2
+                nearest = min(
+                    known_speaker_segments,
+                    key=lambda s: min(
+                        abs(seg_mid - s["start"]),
+                        abs(seg_mid - s.get("end", s["start"])),
+                    ),
+                )
+                assigned_speaker = nearest["speaker"]
+            segment["speaker"] = assigned_speaker
             logger.warning(
-                "NO SPEAKER DETECT IN SEGMENT: First TTS will be used in the"
-                f" segment time {segment['start'], segment['text']}"
+                f"NO SPEAKER DETECT in segment at {segment['start']:.1f}s, "
+                f"assigned to nearest: {assigned_speaker} | text: {segment['text']}"
             )
         # Assign the TTS name
         segment["tts_name"] = speaker_to_voice[segment["speaker"]]
@@ -447,15 +794,28 @@ def audio_segmentation_to_voice(
     # Find TTS method
     pattern_edge = re.compile(r".*-(Male|Female)$")
     pattern_gtts = re.compile(r"^Google-TTS-")
+    pattern_openvoice = re.compile(r"^" + re.escape(OPENVOICE_PREFIX))
 
     all_segments = result_diarize["segments"]
 
     speakers_edge = find_spkr(pattern_edge, speaker_to_voice, all_segments)
     speakers_gtts = find_spkr(pattern_gtts, speaker_to_voice, all_segments)
+    speakers_openvoice = find_spkr(pattern_openvoice, speaker_to_voice, all_segments)
 
     # Filter method in segments
     filtered_edge = filter_by_speaker(speakers_edge, all_segments)
     filtered_gtts = filter_by_speaker(speakers_gtts, all_segments)
+    filtered_openvoice = filter_by_speaker(speakers_openvoice, all_segments)
+
+    # Load OpenVoice profiles and build SE map for virtual voices
+    openvoice_se_map = {}
+    if filtered_openvoice["segments"]:
+        for seg in filtered_openvoice["segments"]:
+            voice_name = seg["tts_name"]
+            if voice_name not in openvoice_se_map:
+                se = load_openvoice_profile(voice_name)
+                if se is not None:
+                    openvoice_se_map[voice_name] = se
 
     # Infer
     if filtered_edge["segments"]:
@@ -465,6 +825,19 @@ def audio_segmentation_to_voice(
     if filtered_gtts["segments"]:
         logger.info(f"Google TTS: {speakers_gtts}")
         segments_gtts(filtered_gtts, TRANSLATE_AUDIO_TO, is_gui)
+
+    if filtered_openvoice["segments"] and openvoice_se_map:
+        logger.info(f"OpenVoice TTS: {speakers_openvoice}")
+        segments_edge_tts_with_openvoice(
+            filtered_openvoice, TRANSLATE_AUDIO_TO, openvoice_se_map, is_gui
+        )
+    elif filtered_openvoice["segments"]:
+        logger.warning(
+            "OpenVoice voices selected but no profiles found. "
+            "Falling back to default Edge TTS voices."
+        )
+        # Fall back to regular Edge TTS for these segments
+        segments_egde_tts(filtered_openvoice, TRANSLATE_AUDIO_TO, is_gui)
 
     [result.pop("tts_name", None) for result in result_diarize["segments"]]
     return [speakers_edge, speakers_gtts]
@@ -777,6 +1150,14 @@ def toneconverter_openvoice(
         # target_se_path = os.path.join(target_seg, 'se.pth')
         target_se = se_process_audio_segments(target_seg, tone_color_converter, device)
 
+        # Save the target speaker profile for reuse as a virtual TTS voice
+        try:
+            speaker_idx = int(speaker.split("_")[-1]) + 1
+            speaker_name = f"Speaker {speaker_idx:02d}"
+            save_openvoice_profile(speaker, target_se, speaker_name=speaker_name)
+        except Exception as profile_err:
+            logger.warning(f"Could not save OpenVoice profile for {speaker}: {profile_err}")
+
         # Iterate throw segments
         encode_message = "@MyShell"
         filtered_speaker = [
@@ -940,12 +1321,13 @@ if __name__ == "__main__":
     audio_segmentation_to_voice(
         result_diarize,
         TRANSLATE_AUDIO_TO="en",
-        max_accelerate_audio=2.1,
         is_gui=True,
-        tts_voice00="en-US-GuyNeural-Male",
-        tts_voice01="en-CA-ClaraNeural-Female",
-        tts_voice02="en-GB-ThomasNeural-Male",
-        tts_voice03="en-GB-SoniaNeural-Female",
-        tts_voice04="en-NZ-MitchellNeural-Male",
-        tts_voice05="en-GB-MaisieNeural-Female",
+        tts_voices=[
+            "en-US-GuyNeural-Male",
+            "en-CA-ClaraNeural-Female",
+            "en-GB-ThomasNeural-Male",
+            "en-GB-SoniaNeural-Female",
+            "en-NZ-MitchellNeural-Male",
+            "en-GB-MaisieNeural-Female",
+        ],
     )
